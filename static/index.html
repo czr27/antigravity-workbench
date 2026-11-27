@@ -1,0 +1,4072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity Workbench - 配额监控与项目管理</title>
+  <style>
+    :root {
+      --bg: #f3f3f3;
+      --surface: #ffffff;
+      --surface-alt: #f8f8f8;
+      --surface-hover: #eef4fb;
+      --border: #e1e4e8;
+      --border-strong: #c8ccd0;
+      --text: #1f2328;
+      --text-secondary: #57606a;
+      --text-muted: #6e7781;
+      --primary: #007acc;
+      --primary-hover: #0062a3;
+      --primary-soft: #e6f2fb;
+      --green: #1a7f37;
+      --green-soft: #dafbe1;
+      --red: #cf222e;
+      --red-hover: #a40e26;
+      --red-soft: #ffebe9;
+      --amber: #9a6700;
+      --amber-soft: #fff8c5;
+      --mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+      --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0 0 36px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* VS Code Light Workbench Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f8f8f8;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 18px auto 0;
+      padding: 0 24px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(31, 35, 40, 0.04);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      text-transform: none;
+    }
+
+    .card-header .sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    input, select {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0 9px;
+      font-size: 13px;
+      font-family: inherit;
+      line-height: normal;
+      height: 32px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.18);
+    }
+
+    textarea {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      resize: vertical;
+      width: 100%;
+    }
+
+    input::placeholder {
+      color: #8c959f;
+    }
+
+    button {
+      background: var(--primary);
+      color: #ffffff;
+      border: 1px solid var(--primary);
+      border-radius: 4px;
+      padding: 0 12px;
+      height: 32px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    button.secondary {
+      background: #ffffff;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: #f3f4f6;
+      border-color: #afb8c1;
+    }
+
+    button.danger {
+      background: #ffffff;
+      color: var(--red);
+      border-color: #f3c1c4;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: var(--red);
+      color: #ffffff;
+      border-color: var(--red);
+    }
+
+    button.btn-sm {
+      height: 26px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+
+    button.icon-btn {
+      width: 30px;
+      padding: 0;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Structured Form Panel */
+    .form-panel {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-panel.editing {
+      border-color: var(--primary);
+      background: #f5faff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .form-label .hint {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .condition-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .condition-row .form-group {
+      min-width: 160px;
+    }
+
+    .cmd-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .cmd-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .cmd-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cmd-idx {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      background: #eaeef2;
+      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cmd-input {
+      flex: 1;
+      min-width: 240px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .placeholder-bar {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .placeholder-bar code {
+      background: #eaeef2;
+      color: #0550ae;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .test-output {
+      display: none;
+      margin-top: 2px;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      font-family: var(--mono);
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .test-output.show { display: block; }
+    .test-output.ok { border-left: 3px solid var(--green); color: var(--green); }
+    .test-output.err { border-left: 3px solid var(--red); color: var(--red); }
+
+    .form-footer {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .editing-banner {
+      margin-right: auto;
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 500;
+      display: none;
+    }
+
+    .form-panel.editing .editing-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      background: var(--surface);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-hover);
+    }
+
+    tr.task-disabled {
+      opacity: 0.52;
+      background: #fafafa;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #0550ae;
+      background: #f0f4f8;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .cmd-cell div + div {
+      margin-top: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: #eaeef2;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.err { background: var(--red-soft); color: var(--red); }
+    .badge.warn { background: var(--amber-soft); color: var(--amber); }
+    .badge.prio { background: var(--primary-soft); color: var(--primary); font-family: var(--mono); }
+
+    .quota-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 18px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #c8ccd0;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--primary);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(16px);
+    }
+
+    /* Logs */
+    .log-box {
+      max-height: 280px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+    }
+
+    .log-item {
+      padding: 7px 6px;
+      border-bottom: 1px solid #eaeef2;
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+
+    .log-item:last-child { border-bottom: none; }
+    .log-time { color: var(--text-muted); font-size: 11.5px; }
+    .log-detail { color: var(--text); word-break: break-all; }
+
+    .empty-tip {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 18px 8px;
+      font-size: 12.5px;
+    }
+
+    /* VS Code Tabs */
+    .tab-bar {
+      background: #f3f3f3;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+    }
+
+    .tab-bar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      gap: 2px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      height: 36px;
+      padding: 0 16px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .tab-btn:hover:not(:disabled) {
+      background: #e8e8e8;
+      color: var(--text);
+      border-color: transparent;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: grid; gap: 16px; }
+
+    /* Projects & Sessions Split Layout */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .split-layout { grid-template-columns: 1fr; }
+    }
+
+    .project-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+      max-height: 680px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .project-item {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 9px 10px;
+      background: var(--surface);
+      cursor: pointer;
+      min-width: 0;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .project-item:hover { background: var(--surface-hover); }
+    .project-item.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .project-item.pinned {
+      border-left: 3px solid var(--primary);
+    }
+
+    .project-item.dragging {
+      opacity: 0.45;
+    }
+
+    .project-item.drag-over-top {
+      box-shadow: inset 0 2px 0 0 var(--primary);
+    }
+
+    .project-item.drag-over-bottom {
+      box-shadow: inset 0 -2px 0 0 var(--primary);
+    }
+
+    .drag-handle {
+      color: var(--text-muted);
+      cursor: grab;
+      font-size: 12px;
+      line-height: 1;
+      padding: 0 2px;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active { cursor: grabbing; }
+
+    .pin-btn.pinned {
+      color: var(--primary);
+    }
+
+    .project-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .project-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .project-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .edit-name-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .edit-name-btn:hover:not(:disabled) {
+      background: rgba(0, 122, 204, 0.12);
+      color: var(--primary);
+      border-color: transparent;
+    }
+
+    .project-path {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      gap: 6px;
+    }
+
+    tr.conv-row { cursor: pointer; }
+    tr.conv-row.selected { background: var(--primary-soft) !important; }
+
+    /* Metrics Panel */
+    .metrics-panel {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+
+    .metrics-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f0f4f8;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metrics-body {
+      padding: 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .chart-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 10px 12px;
+    }
+
+    .chart-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chart-wrap {
+      position: relative;
+      user-select: none;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 15;
+      display: none;
+      background: rgba(31, 35, 40, 0.94);
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+      font-family: var(--mono);
+    }
+
+    .chart-tooltip .tt-head {
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 2px;
+    }
+
+    .chart-tooltip .tt-val {
+      font-weight: 600;
+      font-size: 12px;
+      color: #79c0ff;
+    }
+
+    .chart-tooltip .tt-meta {
+      color: #c9d1d9;
+      font-size: 10.5px;
+    }
+
+    /* Quota Trend Chart */
+    .quota-trend-section {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .quota-trend-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .quota-trend-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .range-pills {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+
+    .range-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      height: 26px;
+      border-radius: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .range-pill + .range-pill {
+      border-left: 1px solid var(--border);
+    }
+
+    .range-pill:hover {
+      background: var(--hover);
+      color: var(--text);
+    }
+
+    .range-pill.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .trend-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .trend-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: opacity 0.15s, background 0.15s;
+    }
+
+    .trend-legend-item:hover {
+      background: var(--hover);
+    }
+
+    .trend-legend-item.muted {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+
+    .trend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .quota-trend-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      padding: 10px 12px 8px;
+    }
+
+    /* Modal Dialog */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 35, 40, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 12px 32px rgba(31, 35, 40, 0.18);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: auto;
+      height: auto;
+      margin: 0;
+    }
+
+    .warn-box {
+      background: var(--amber-soft);
+      border: 1px solid #eac54f;
+      color: var(--amber);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <h1>Antigravity Workbench <span>配额监控 · 触发任务 · 项目与会话管理</span></h1>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tab-bar">
+    <div class="tab-bar-inner">
+      <button id="tabBtnAccounts" class="tab-btn active" onclick="switchTab('accounts')">
+        账号管理 <span id="tabAccountsBadge" class="badge" style="margin-left:4px">0</span>
+      </button>
+      <button id="tabBtnProjects" class="tab-btn" onclick="switchTab('projects')">
+        项目与会话 <span id="tabRunningBadge" class="badge" style="margin-left:4px">0</span>
+      </button>
+      <button id="tabBtnQuota" class="tab-btn" onclick="switchTab('quota')">配额与触发器</button>
+      <button id="tabBtnSkills" class="tab-btn" onclick="switchTab('skills')">
+        Skill 管理 <span id="tabSkillsBadge" class="badge" style="margin-left:4px">0</span>
+      </button>
+      <button id="tabBtnMcp" class="tab-btn" onclick="switchTab('mcp')">
+        MCP 管理 <span id="tabMcpBadge" class="badge" style="margin-left:4px">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div id="paneQuota" class="tab-pane">
+    <!-- 1. 额度总览 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>1. 账号额度总览</h2>
+        <div class="row">
+          <span id="quotaActiveAccBadge" class="badge" style="display:none"></span>
+          <button class="btn-sm" onclick="refreshQuotas(this)">立即刷新配额</button>
+          <button class="secondary btn-sm" onclick="switchTab('accounts')">账号管理 / 切号 →</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row" style="margin-bottom:12px;gap:8px">
+          <label class="toolbar-item">
+            <span>配额自动刷新间隔(分钟)</span>
+            <input id="intervalInput" type="number" min="1" value="5" style="width:56px;height:28px;padding:4px 6px" />
+          </label>
+          <button class="secondary btn-sm" style="height:28px" onclick="saveSettings()">保存间隔</button>
+        </div>
+        <div class="table-wrap" style="margin-top:0">
+          <table>
+            <thead>
+              <tr>
+                <th>邮箱</th>
+                <th>Gemini (5h / Weekly)</th>
+                <th>Claude (5h / Weekly)</th>
+                <th>状态</th>
+                <th style="width:120px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="quotaOverviewBody"></tbody>
+          </table>
+        </div>
+
+        <!-- 额度走势图 -->
+        <div class="quota-trend-section">
+          <div class="quota-trend-header">
+            <div class="quota-trend-title">
+              <span>额度走势图</span>
+              <select id="quotaTrendAccount" onchange="renderQuotaTrendChart()" style="height:26px;font-size:12px;padding:0 8px;max-width:260px"></select>
+            </div>
+            <div class="range-pills" role="group" aria-label="时间范围">
+              <button type="button" class="range-pill" data-range="10h" onclick="setQuotaTrendRange('10h')">10h</button>
+              <button type="button" class="range-pill" data-range="3d" onclick="setQuotaTrendRange('3d')">3d</button>
+              <button type="button" class="range-pill active" data-range="7d" onclick="setQuotaTrendRange('7d')">7d</button>
+              <button type="button" class="range-pill" data-range="1month" onclick="setQuotaTrendRange('1month')">1month</button>
+            </div>
+          </div>
+          <div id="quotaTrendLegend" class="trend-legend"></div>
+          <div class="quota-trend-box">
+            <div id="quotaTrendChart" class="chart-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 触发任务管理 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>2. 触发任务管理</h2>
+        <span class="sub">先检查全部配额，再按优先级从高到低依次执行</span>
+      </div>
+      <div class="card-body">
+        <!-- 触发冷却与模式 -->
+        <div class="row" style="margin-bottom:12px;gap:10px">
+          <label class="toolbar-item">
+            <span>触发冷却(秒)</span>
+            <input id="cooldownInput" type="number" min="0" value="0" style="width:64px;height:28px;padding:4px 6px" title="冷却时间，0表示不限制，间隔时间内触发的任务会被忽略" />
+          </label>
+          <label class="toolbar-item">
+            <span>模式</span>
+            <select id="cooldownScope" style="height:28px;padding:0 8px" title="全局共享：所有任务共用冷却；账号独立：每个账号各自独立计算冷却">
+              <option value="global">全局共享</option>
+              <option value="per_account">账号独立</option>
+            </select>
+          </label>
+          <button class="secondary btn-sm" style="height:28px" onclick="saveSettings()">保存设置</button>
+        </div>
+
+        <div id="taskFormPanel" class="form-panel">
+          <!-- 第一行：基础信息 -->
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" for="taskName">任务名称</label>
+              <input id="taskName" placeholder="留空自动命名（邮箱前缀_模型_条件）" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="taskAccount">监控账号</label>
+              <select id="taskAccount"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="taskModel">监控模型与周期</label>
+              <select id="taskModel">
+                <option value="gemini:5h">Gemini · 5h</option>
+                <option value="gemini:weekly">Gemini · Weekly</option>
+                <option value="claude:5h">Claude · 5h</option>
+                <option value="claude:weekly">Claude · Weekly</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="taskPriority">
+                <span>优先级</span>
+                <span class="hint">越大越先执行</span>
+              </label>
+              <input id="taskPriority" type="number" value="0" title="任务优先级（数值越大越先执行）" />
+            </div>
+          </div>
+
+          <!-- 第二行：触发条件 -->
+          <div class="condition-row">
+            <div class="form-group" style="flex:1;min-width:240px;max-width:340px">
+              <label class="form-label" for="taskCondition">触发条件</label>
+              <select id="taskCondition" onchange="syncThresholdVisibility()">
+                <option value="increased">配额比上次增加 (增幅 &gt;= 最小增幅%)</option>
+                <option value="reset_to_100">从非100%恢复到100%</option>
+                <option value="gte">大于等于阈值 (&gt;=)</option>
+                <option value="lte">小于等于阈值 (&lt;=)</option>
+              </select>
+            </div>
+            <div id="taskThresholdWrap" class="form-group" style="width:140px">
+              <label id="taskThresholdLabel" class="form-label" for="taskThreshold">最小增幅 (%)</label>
+              <input id="taskThreshold" type="number" value="3" min="0" max="100" />
+            </div>
+          </div>
+
+          <!-- 第三行：执行命令行 -->
+          <div class="cmd-section">
+            <div class="form-label">
+              <span>执行命令行（按顺序逐条执行，最少 1 条）</span>
+              <span class="placeholder-bar">占位符：<code>{account}</code> <code>{model}</code> <code>{quota}</code></span>
+            </div>
+            <div id="cmdRows" class="cmd-list"></div>
+            <div id="testResult" class="test-output"></div>
+          </div>
+
+          <!-- 底部操作栏：放在命令行编辑之后 -->
+          <div class="form-footer">
+            <span class="editing-banner">正在编辑任务，保存后将覆盖原配置</span>
+            <button id="taskCancelBtn" class="secondary" onclick="cancelEditTask()" style="display:none">取消编辑</button>
+            <button id="taskSubmitBtn" onclick="saveTask()">添加任务</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:56px">启用</th>
+                <th style="width:68px">优先级</th>
+                <th>任务名</th>
+                <th>账号</th>
+                <th>监控模型</th>
+                <th>触发条件</th>
+                <th>命令行</th>
+                <th style="width:128px">操作</th>
+              </tr>
+            </thead>
+            <tbody id="tasksBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 执行与刷新日志 -->
+    <section class="card">
+      <div class="card-header">
+        <h2>3. 执行与刷新日志</h2>
+        <span class="sub">保留最近 200 条记录</span>
+      </div>
+      <div class="card-body">
+        <div id="logsBox" class="log-box"></div>
+      </div>
+    </section>
+    </div>
+
+    <!-- Tab 1: 账号管理 & Antigravity 一键切号重启 -->
+    <div id="paneAccounts" class="tab-pane active">
+      <section class="card">
+        <div class="card-header">
+          <h2>Antigravity 客户端状态与切号配置</h2>
+          <button class="secondary btn-sm" onclick="loadAntigravityStatus()">刷新状态</button>
+        </div>
+        <div class="card-body">
+          <div class="form-panel">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:10px">
+                <span style="font-size:12px;color:var(--text-secondary)">客户端状态：</span>
+                <span id="agRunBadge" class="badge">检测中...</span>
+                <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">当前本机登录：</span>
+                <span id="agActiveAcc" class="badge prio">未识别</span>
+              </div>
+              <label class="checkbox-row">
+                <input id="switchRestartCheck" type="checkbox" checked />
+                <span>切号后自动关闭并重启 Antigravity</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="agExePath">
+                <span>Antigravity.exe 路径</span>
+                <span class="hint">自动从运行进程或默认安装目录识别，也可手动指定</span>
+              </label>
+              <input id="agExePath" placeholder="例如：C:\Users\...\AppData\Local\Programs\antigravity\Antigravity.exe" style="font-family:var(--mono);font-size:12px" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>账号导入与 Refresh Token 管理</h2>
+          <div class="row">
+            <button class="secondary btn-sm" onclick="importHost()">从本机 cockpit-tools 导入</button>
+            <button class="secondary btn-sm" onclick="startOAuth()">Google OAuth 登录获取</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row">
+            <input id="accEmail" placeholder="邮箱 (如 user@gmail.com)" style="width:230px" />
+            <input id="accToken" placeholder="refresh_token" style="flex:1;min-width:240px;font-family:var(--mono);font-size:12px" />
+            <button onclick="addAccount()">添加 / 更新账号</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>邮箱</th>
+                  <th>Refresh Token</th>
+                  <th>Gemini (5h / Weekly)</th>
+                  <th>Claude (5h / Weekly)</th>
+                  <th>状态</th>
+                  <th style="width:170px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="accountsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tab 3: 项目与会话管理 + 上下文/TPS 监控 -->
+    <div id="paneProjects" class="tab-pane">
+      <div class="split-layout">
+        <!-- 左侧项目树 -->
+        <section class="card">
+          <div class="card-header">
+            <h2>项目列表</h2>
+            <div class="row" style="gap:6px">
+              <label class="checkbox-row" style="font-size:11.5px;color:var(--text-secondary)" title="显示已从客户端隐藏的项目以便恢复">
+                <input id="showHiddenProjects" type="checkbox" onchange="renderProjectList(lastProjectStats)" />
+                <span id="hiddenProjLabel">隐藏项(0)</span>
+              </label>
+              <button class="secondary btn-sm" onclick="loadProjectsAndSessions()">刷新</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="projectList" class="project-list"></div>
+          </div>
+        </section>
+
+        <!-- 右侧会话列表 + 上下文/TPS 监控 -->
+        <section class="card">
+          <div class="card-header">
+            <h2 id="convPanelTitle">全部会话</h2>
+            <div class="row">
+              <select id="convFilterArchive" onchange="loadProjectsAndSessions()" style="height:28px;font-size:12px">
+                <option value="all">全部状态</option>
+                <option value="active" selected>仅活跃</option>
+                <option value="archived">仅已归档</option>
+              </select>
+              <input id="convSearch" placeholder="搜索标题 / ID / 路径..." style="width:190px;height:28px;font-size:12px" oninput="debounceLoadSessions()" />
+              <button class="secondary btn-sm" onclick="loadProjectsAndSessions()">刷新</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap" style="margin-top:0;max-height:340px;overflow-y:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th>会话标题</th>
+                    <th>所属项目</th>
+                    <th style="width:82px">状态</th>
+                    <th style="width:62px">步数</th>
+                    <th style="width:74px">压缩次数</th>
+                    <th style="width:142px">最近更新</th>
+                    <th style="width:196px">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="conversationsBody"></tbody>
+              </table>
+            </div>
+
+            <!-- 会话上下文长度与 TPS 实时监控 -->
+            <div id="metricsPanel" class="metrics-panel" style="display:none">
+              <div class="metrics-head">
+                <div>
+                  <strong id="metricsTitle">会话指标</strong>
+                  <span id="metricsSub" style="font-size:12px;color:var(--text-muted);margin-left:8px"></span>
+                </div>
+                <div class="row">
+                  <span class="badge ok">每 5s 自动刷新</span>
+                  <select id="metricsRangeSelect" onchange="refreshSelectedMetrics()" style="height:26px;font-size:12px">
+                    <option value="200">最近 200 步</option>
+                    <option value="0">全部步骤</option>
+                  </select>
+                  <button class="btn-sm" onclick="openContextModal()">查看 / 编辑上下文</button>
+                  <button class="secondary btn-sm" onclick="refreshSelectedMetrics()">立即刷新</button>
+                  <button class="secondary btn-sm" onclick="closeMetricsPanel()">收起</button>
+                </div>
+              </div>
+              <div id="metricsBody" class="metrics-body"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Tab 4: Skill 管理 -->
+    <div id="paneSkills" class="tab-pane">
+      <section class="card">
+        <div class="card-header">
+          <h2>Skill 仓库管理（全局 &amp; 项目级）</h2>
+          <div class="row">
+            <select id="skillScopeFilter" onchange="renderSkillsTable()" style="height:28px;font-size:12px">
+              <option value="all">全部范围</option>
+              <option value="global">仅全局</option>
+              <option value="project">仅项目级</option>
+            </select>
+            <input id="skillSearch" placeholder="搜索名称 / 描述 / 项目..." style="width:190px;height:28px;font-size:12px" oninput="renderSkillsTable()" />
+            <button class="secondary btn-sm" onclick="openSkillImportModal()">本地目录导入</button>
+            <button class="btn-sm" onclick="openSkillCreateModal()">+ 新建 Skill</button>
+            <button class="secondary btn-sm" onclick="loadSkills()">刷新</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:56px">启用</th>
+                  <th style="width:190px">名称 / 目录</th>
+                  <th style="width:170px">所属范围</th>
+                  <th>描述</th>
+                  <th style="width:56px">文件</th>
+                  <th style="width:196px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="skillsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tab 5: MCP 管理 -->
+    <div id="paneMcp" class="tab-pane">
+      <section class="card">
+        <div class="card-header">
+          <h2>新增 / 导入 MCP Server</h2>
+          <span id="mcpConfigPathTip" class="sub" style="font-family:var(--mono)">~/.gemini/config/mcp_config.json</span>
+        </div>
+        <div class="card-body" style="display:grid;gap:14px">
+          <div id="mcpFormPanel" class="form-panel">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="mcpName">服务器名称</label>
+                <input id="mcpName" placeholder="例如：sqlite-helper" style="font-family:var(--mono);font-size:12px" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mcpTransport">传输类型</label>
+                <select id="mcpTransport" onchange="syncMcpTransportFields()">
+                  <option value="stdio">Stdio（本地命令行）</option>
+                  <option value="http">Streamable HTTP（远程 URL）</option>
+                </select>
+              </div>
+              <div id="mcpCommandWrap" class="form-group">
+                <label class="form-label" for="mcpCommand">执行命令 (command)</label>
+                <input id="mcpCommand" placeholder="例如：npx / python / uvx" style="font-family:var(--mono);font-size:12px" />
+              </div>
+              <div id="mcpUrlWrap" class="form-group" style="display:none">
+                <label class="form-label" for="mcpUrl">服务端点 (url)</label>
+                <input id="mcpUrl" placeholder="https://example.com/mcp" style="font-family:var(--mono);font-size:12px" />
+              </div>
+            </div>
+            <div id="mcpStdioExtra" class="form-grid">
+              <div class="form-group">
+                <label class="form-label" for="mcpArgs">
+                  <span>命令参数 (args)</span>
+                  <span class="hint">每行一个参数</span>
+                </label>
+                <textarea id="mcpArgs" rows="3" placeholder="-y&#10;@modelcontextprotocol/server-filesystem&#10;E:\workspace"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="mcpEnv">
+                  <span>环境变量 (env)</span>
+                  <span class="hint">每行 KEY=VALUE</span>
+                </label>
+                <textarea id="mcpEnv" rows="3" placeholder="API_KEY=xxx&#10;DB_READONLY=true"></textarea>
+              </div>
+            </div>
+            <div id="mcpFormTestResult" class="test-output"></div>
+            <div class="form-footer">
+              <button id="mcpTestFormBtn" class="secondary" onclick="testMcpFromForm(this)">测试连通性</button>
+              <button id="mcpResetBtn" class="secondary" onclick="resetMcpForm()" style="display:none">取消编辑</button>
+              <button id="mcpSaveBtn" onclick="saveMcpFromForm()">保存 MCP</button>
+            </div>
+          </div>
+
+          <div class="form-panel">
+            <div class="form-group">
+              <label class="form-label" for="mcpJsonSnippet">
+                <span>JSON 片段一键导入</span>
+                <span class="hint">支持粘贴 {"mcpServers": {...}} 或 {"server-name": {...}}</span>
+              </label>
+              <textarea id="mcpJsonSnippet" rows="4" placeholder='{"mcpServers": {"my-server": {"command": "npx", "args": ["-y", "pkg"]}}}'></textarea>
+            </div>
+            <div class="form-footer">
+              <button class="secondary" onclick="importMcpJson()">解析并一键导入</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>已配置的 MCP 服务器</h2>
+          <div class="row">
+            <button id="mcpTestAllBtn" class="secondary btn-sm" onclick="testAllMcpServers(this)">全部测活</button>
+            <button class="secondary btn-sm" onclick="loadMcpServers()">刷新</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap" style="margin-top:0">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:56px">启用</th>
+                  <th style="width:170px">名称</th>
+                  <th style="width:80px">类型</th>
+                  <th>命令 / URL 配置</th>
+                  <th style="width:180px">活性状态</th>
+                  <th style="width:176px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="mcpBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Skill 编辑弹窗 -->
+  <div id="skillEditModal" class="modal-backdrop">
+    <div class="modal" style="max-width:740px">
+      <div class="modal-head">
+        <span id="skillEditTitle">编辑 SKILL.md</span>
+        <button class="secondary btn-sm" onclick="closeModal('skillEditModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input id="skillEditPath" type="hidden" />
+        <textarea id="skillEditContent" rows="18"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('skillEditModal')">取消</button>
+        <button onclick="saveSkillMd()">保存 SKILL.md</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skill 分配到项目弹窗 -->
+  <div id="skillAssignModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>分配 Skill 到项目 / 全局</span>
+        <button class="secondary btn-sm" onclick="closeModal('skillAssignModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input id="skillAssignSrc" type="hidden" />
+        <div class="form-group">
+          <label class="form-label">源 Skill</label>
+          <input id="skillAssignName" readonly style="background:var(--surface-alt)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="skillAssignTarget">目标位置（复制方式，各项目独立）</label>
+          <select id="skillAssignTarget"></select>
+        </div>
+        <label class="checkbox-row">
+          <input id="skillAssignOverwrite" type="checkbox" />
+          <span>若目标位置已存在同名 Skill，直接覆盖</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('skillAssignModal')">取消</button>
+        <button onclick="submitAssignSkill()">确认分配</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建 Skill 弹窗 -->
+  <div id="skillCreateModal" class="modal-backdrop">
+    <div class="modal" style="max-width:600px">
+      <div class="modal-head">
+        <span>新建 Skill</span>
+        <button class="secondary btn-sm" onclick="closeModal('skillCreateModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="newSkillName">Skill 名称 (英文/数字/连字符)</label>
+            <input id="newSkillName" placeholder="例如：my-deploy-helper" style="font-family:var(--mono)" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="newSkillTarget">安装位置</label>
+            <select id="newSkillTarget"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newSkillDesc">简短描述 (description)</label>
+          <input id="newSkillDesc" placeholder="描述什么时候触发该 Skill 以及它的作用" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newSkillBody">指令正文 (Markdown)</label>
+          <textarea id="newSkillBody" rows="8" placeholder="# 使用步骤&#10;1. ..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('skillCreateModal')">取消</button>
+        <button onclick="submitCreateSkill()">创建 Skill</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 本地导入 Skill 弹窗 -->
+  <div id="skillImportModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>从本地目录导入 Skill</span>
+        <button class="secondary btn-sm" onclick="closeModal('skillImportModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label" for="importSkillDir">本地 Skill 文件夹路径（需包含 SKILL.md）</label>
+          <input id="importSkillDir" placeholder="例如：E:\skills\my-skill" style="font-family:var(--mono);font-size:12px" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="importSkillTarget">安装到</label>
+          <select id="importSkillTarget"></select>
+        </div>
+        <label class="checkbox-row">
+          <input id="importSkillOverwrite" type="checkbox" />
+          <span>若目标已存在同名 Skill，允许覆盖</span>
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('skillImportModal')">取消</button>
+        <button onclick="submitImportSkill()">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 修改项目路径弹窗 -->
+  <div id="pathModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>修改项目路径</span>
+        <button class="secondary btn-sm" onclick="closePathModal()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">项目 ID</label>
+          <input id="pathModalPid" readonly style="background:var(--surface-alt);font-family:var(--mono);font-size:12px" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">原路径</label>
+          <input id="pathModalOld" readonly style="background:var(--surface-alt);font-family:var(--mono);font-size:12px" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pathModalNew">新路径（绝对路径）</label>
+          <input id="pathModalNew" placeholder="例如：E:\projects\my-app" style="font-family:var(--mono);font-size:12px" />
+        </div>
+        <label class="checkbox-row">
+          <input id="pathModalMoveFolder" type="checkbox" />
+          <span>同时移动磁盘上的项目文件夹到新路径（默认仅更新 Antigravity 关联记录）</span>
+        </label>
+        <div class="warn-box">
+          写操作前会自动备份 <code>conversation_summaries.db</code>（保留最近 10 份）。若勾选移动文件夹，请确保目标路径不存在且没有进程占用该目录。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closePathModal()">取消</button>
+        <button onclick="submitProjectPathUpdate()">确认修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 移动会话弹窗 -->
+  <div id="moveConvModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>移动会话到项目</span>
+        <button class="secondary btn-sm" onclick="closeMoveConvModal()">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">当前会话</label>
+          <input id="moveConvTitle" readonly style="background:var(--surface-alt)" />
+          <input id="moveConvId" type="hidden" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="moveTargetProject">选择目标项目</label>
+          <select id="moveTargetProject" onchange="syncMoveTargetPath()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="moveTargetPath">目标项目路径（移至无项目区时留空）</label>
+          <input id="moveTargetPath" style="font-family:var(--mono);font-size:12px" placeholder="留空表示移入无项目区" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeMoveConvModal()">取消</button>
+        <button onclick="submitMoveConversation()">确认移动</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 创建会话副本弹窗 -->
+  <div id="cloneConvModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>创建会话副本（克隆完整上下文）</span>
+        <button class="secondary btn-sm" onclick="closeModal('cloneConvModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input id="cloneConvId" type="hidden" />
+        <div class="form-group">
+          <label class="form-label">源会话</label>
+          <input id="cloneConvSource" readonly style="background:var(--surface-alt)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cloneConvTitle">副本标题</label>
+          <input id="cloneConvTitle" placeholder="输入副本名称" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cloneTargetProject">所属项目（默认保留原项目以继承相同的 Skill / MCP 与工作区）</label>
+          <select id="cloneTargetProject" onchange="syncCloneTargetPath()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cloneTargetPath">目标项目路径</label>
+          <input id="cloneTargetPath" style="font-family:var(--mono);font-size:12px" placeholder="留空表示无项目区" />
+        </div>
+        <div class="warn-box">
+          将安全拷贝完整对话历史、Artifacts 与元数据并重写内部 UUID（与原会话完全隔离）。创建前会自动备份 DB；若 Antigravity 正在运行，切换项目或重启后即可在左侧列表看到新副本。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('cloneConvModal')">取消</button>
+        <button id="cloneConvSubmitBtn" onclick="submitCloneConversation()">确认创建副本</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 会话上下文查看与编辑器弹窗 -->
+  <div id="contextModal" class="modal-backdrop" onmousedown="if (event.target === this) closeModal('contextModal')">
+    <div class="modal" style="max-width:920px;max-height:88vh;display:flex;flex-direction:column">
+      <div class="modal-head">
+        <div>
+          <span id="ctxModalTitle">会话上下文</span>
+          <span id="ctxModalMeta" style="font-size:12px;color:var(--text-muted);font-weight:400;margin-left:8px"></span>
+        </div>
+        <div class="row">
+          <select id="ctxFilter" onchange="renderContextItems()" style="height:26px;font-size:12px">
+            <option value="active">仅当前生效窗口</option>
+            <option value="checkpoint">仅压缩摘要 (CHECKPOINT)</option>
+            <option value="all">全部历史步骤</option>
+            <option value="user">仅用户输入</option>
+            <option value="assistant">仅助手回复</option>
+          </select>
+          <input id="ctxSearch" placeholder="过滤文本..." style="width:160px;height:26px;font-size:12px" oninput="renderContextItems()" />
+        </div>
+      </div>
+      <div id="ctxModalBody" class="modal-body" style="overflow-y:auto;max-height:74vh"></div>
+    </div>
+  </div>
+
+  <!-- 单条上下文步骤编辑弹窗 -->
+  <div id="contextStepEditModal" class="modal-backdrop" onmousedown="if (event.target === this) closeModal('contextStepEditModal')">
+    <div class="modal" style="max-width:780px">
+      <div class="modal-head">
+        <span id="ctxEditTitle">编辑上下文步骤</span>
+        <button class="secondary btn-sm" onclick="closeModal('contextStepEditModal')">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input id="ctxEditStepIdx" type="hidden" />
+        <textarea id="ctxEditTextarea" rows="18"></textarea>
+        <div class="warn-box">
+          保存前会自动备份该会话的 <code>conversations/&lt;id&gt;.db</code>（保留最近 10 份）。仅修改正文/压缩摘要，不触碰带签名的模型思考块；修改后重启或重新打开该会话生效。
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('contextStepEditModal')">取消</button>
+        <button id="ctxEditSaveBtn" onclick="saveContextStepEdit()">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let editingTaskId = null;
+    let cachedTasks = [];
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function maskToken(t) {
+      if (!t || t.length < 12) return '***';
+      return t.slice(0, 6) + '...' + t.slice(-4);
+    }
+
+    function resolveBucketResetTime(q, bucketKey) {
+      if (!q) return '';
+      if (q.bucket_reset_times && q.bucket_reset_times[bucketKey]) {
+        return q.bucket_reset_times[bucketKey];
+      }
+      const models = Array.isArray(q.models) ? q.models : [];
+      const [group, win] = bucketKey.split(':');
+      const directNames = group === 'claude'
+        ? [`3p-${win}`, `3p:${win}`, `claude-${win}`, `claude:${win}`]
+        : [`gemini-${win}`, `gemini:${win}`];
+      for (const m of models) {
+        const n = String(m.name || '').toLowerCase();
+        if (directNames.includes(n) && m.reset_time) return m.reset_time;
+      }
+      if (win === '5h') {
+        const sorted = [...models].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        for (const m of sorted) {
+          const n = String(m.name || '').toLowerCase();
+          if (n.includes('disabled') || !m.reset_time) continue;
+          if (group === 'gemini' && n.includes('gemini') && (n.includes('pro') || n.includes('hydrogen') || n.includes('flash'))) {
+            return m.reset_time;
+          }
+          if (group === 'claude' && n.includes('claude') && (n.includes('high') || !n.includes('low'))) {
+            return m.reset_time;
+          }
+        }
+      }
+      return '';
+    }
+
+    function fmtResetCountdown(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return '';
+      const diffSec = Math.floor((d.getTime() - Date.now()) / 1000);
+      let label = '';
+      if (diffSec <= 0) {
+        label = '即将重置';
+      } else {
+        const days = Math.floor(diffSec / 86400);
+        const hours = Math.floor((diffSec % 86400) / 3600);
+        const mins = Math.floor((diffSec % 3600) / 60);
+        if (days > 0) {
+          label = hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+        } else if (hours > 0) {
+          label = mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+        } else {
+          label = `${Math.max(1, mins)}m`;
+        }
+      }
+      return `<span style="color:var(--text-muted);font-size:11px" title="重置时间: ${escapeHtml(d.toLocaleString())}"> (${escapeHtml(label)})</span>`;
+    }
+
+    function fmtBuckets(q, prefix) {
+      if (!q || !q.buckets) return '<span style="color:var(--text-muted)">--</span>';
+      const k5 = prefix + ':5h';
+      const kw = prefix + ':weekly';
+      const h5 = q.buckets[k5];
+      const wk = q.buckets[kw];
+      const r5 = h5 !== null && h5 !== undefined ? fmtResetCountdown(resolveBucketResetTime(q, k5)) : '';
+      const rw = wk !== null && wk !== undefined ? fmtResetCountdown(resolveBucketResetTime(q, kw)) : '';
+      return `<span class="quota-pill">${h5 ?? '--'}%${r5} / ${wk ?? '--'}%${rw}</span>`;
+    }
+
+    function fmtCondition(t) {
+      if (t.condition === 'reset_to_100') return '从非100%恢复到100%';
+      if (t.condition === 'increased') return `增幅 >= ${t.threshold}%`;
+      if (t.condition === 'gte') return `>= ${t.threshold}%`;
+      if (t.condition === 'lte') return `<= ${t.threshold}%`;
+      return `${t.condition} (${t.threshold}%)`;
+    }
+
+    function renderLogItem(l) {
+      const time = new Date((l.ts || 0) * 1000).toLocaleString();
+      let badgeCls = '';
+      let summary = '';
+      if (l.type === 'task_trigger') {
+        const ok = l.result && l.result.success;
+        badgeCls = ok ? 'ok' : 'err';
+        const delta = (l.prev_pct !== undefined && l.prev_pct !== null)
+          ? `${l.prev_pct}% → ${l.cur_pct}%`
+          : `${l.cur_pct}%`;
+        const cmds = (l.commands && l.commands.length) ? l.commands.join(' && ') : (l.command || '');
+        summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${delta}) | ${cmds}`;
+      } else if (l.type === 'task_skipped_cooldown') {
+        badgeCls = 'warn';
+        summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${l.prev_pct ?? '--'}% → ${l.cur_pct}%) | CD跳过(${l.cooldown_scope}, 剩余${l.remaining_seconds}s)`;
+      } else if (l.type === 'task_skipped_glitch') {
+        badgeCls = 'warn';
+        const curStr = (l.cur_pct !== undefined && l.cur_pct !== null) ? `${l.cur_pct}%` : '复核失败';
+        summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${l.prev_pct ?? '--'}% → ${l.glitch_pct ?? '--'}% → 复核 ${curStr}) | ${l.reason || '疑似接口抖动已拦截'}`;
+      } else if (l.type === 'refresh_error' || l.type === 'scheduler_error') {
+        badgeCls = 'err';
+        summary = `${l.account ? l.account + ' | ' : ''}${l.error || ''}`;
+      } else if (l.type === 'account_switch') {
+        badgeCls = l.launch_error ? 'warn' : 'ok';
+        summary = `切换账号 -> ${l.account}${l.restart ? (l.launch_error ? ` (启动失败: ${l.launch_error})` : ` (已重启 PID=${l.launched_pid || '-'})`) : ' (仅写入凭据)'}`;
+      } else {
+        summary = JSON.stringify(l);
+      }
+      return `<div class="log-item"><span class="log-time">${escapeHtml(time)}</span><span class="badge ${badgeCls}">${escapeHtml(l.type)}</span><span class="log-detail">${escapeHtml(summary)}</span></div>`;
+    }
+
+    async function loadState() {
+      const s = await api('/api/state');
+      const intervalEl = document.getElementById('intervalInput');
+      if (document.activeElement !== intervalEl) {
+        intervalEl.value = s.interval_minutes || 5;
+      }
+      const cooldownEl = document.getElementById('cooldownInput');
+      if (document.activeElement !== cooldownEl) {
+        cooldownEl.value = s.trigger_cooldown_seconds ?? 0;
+      }
+      const scopeEl = document.getElementById('cooldownScope');
+      if (document.activeElement !== scopeEl) {
+        scopeEl.value = s.cooldown_scope || 'global';
+      }
+
+      const accBody = document.getElementById('accountsBody');
+      const overviewBody = document.getElementById('quotaOverviewBody');
+      const taskAcc = document.getElementById('taskAccount');
+      const prevSelectedAcc = taskAcc.value;
+      accBody.innerHTML = '';
+      overviewBody.innerHTML = '';
+      taskAcc.innerHTML = '';
+
+      const accounts = s.accounts || [];
+      document.getElementById('tabAccountsBadge').textContent = String(accounts.length);
+      if (!accounts.length) {
+        accBody.innerHTML = '<tr><td colspan="6" class="empty-tip">暂无账号，请手动添加、从本机导入或使用 OAuth 登录</td></tr>';
+        overviewBody.innerHTML = '<tr><td colspan="5" class="empty-tip">暂无账号，请前往「账号管理」标签导入或登录</td></tr>';
+      } else {
+        accounts.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          opt.textContent = a.email;
+          taskAcc.appendChild(opt);
+
+          const isActive = agStatus && agStatus.active_account_id === a.id;
+          const activeTag = isActive ? ' <span class="badge ok">当前登录</span>' : '';
+          const statusCell = a.last_error
+            ? `<span class="badge err" title="${escapeHtml(a.last_error)}">${escapeHtml(a.last_error.slice(0, 36))}</span>`
+            : '<span class="badge ok">正常</span>';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(a.email)}${activeTag}</td>
+            <td><code>${escapeHtml(maskToken(a.refresh_token))}</code></td>
+            <td>${fmtBuckets(a.quota, 'gemini')}</td>
+            <td>${fmtBuckets(a.quota, 'claude')}</td>
+            <td>${statusCell}</td>
+            <td>
+              <div class="row" style="gap:5px;flex-wrap:nowrap">
+                <button class="btn-sm" onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${isActive ? '重新切入' : '切到此号'}</button>
+                <button class="danger btn-sm" onclick="delAccount('${a.id}')">删除</button>
+              </div>
+            </td>
+          `;
+          accBody.appendChild(tr);
+
+          const tr2 = document.createElement('tr');
+          tr2.innerHTML = `
+            <td>${escapeHtml(a.email)}${activeTag}</td>
+            <td>${fmtBuckets(a.quota, 'gemini')}</td>
+            <td>${fmtBuckets(a.quota, 'claude')}</td>
+            <td>${statusCell}</td>
+            <td><button class="secondary btn-sm" onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${isActive ? '重新切入' : '切到此号'}</button></td>
+          `;
+          overviewBody.appendChild(tr2);
+        });
+      }
+      if (prevSelectedAcc && accounts.some(a => a.id === prevSelectedAcc)) {
+        taskAcc.value = prevSelectedAcc;
+      }
+
+      // Sync quota trend account selector
+      const trendAcc = document.getElementById('quotaTrendAccount');
+      if (trendAcc) {
+        const prevTrendAcc = trendAcc.value;
+        trendAcc.innerHTML = '';
+        if (!accounts.length) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '暂无账号';
+          trendAcc.appendChild(opt);
+        } else {
+          accounts.forEach(a => {
+            const opt = document.createElement('option');
+            opt.value = a.id;
+            opt.textContent = a.email;
+            trendAcc.appendChild(opt);
+          });
+          if (prevTrendAcc && accounts.some(a => a.id === prevTrendAcc)) {
+            trendAcc.value = prevTrendAcc;
+          } else if (agStatus && agStatus.active_account_id && accounts.some(a => a.id === agStatus.active_account_id)) {
+            trendAcc.value = agStatus.active_account_id;
+          } else {
+            trendAcc.value = accounts[0].id;
+          }
+        }
+        loadQuotaHistory();
+      }
+
+      const accMap = Object.fromEntries(accounts.map(a => [a.id, a.email]));
+      cachedTasks = s.tasks || [];
+      const tasksBody = document.getElementById('tasksBody');
+      tasksBody.innerHTML = '';
+
+      if (!cachedTasks.length) {
+        tasksBody.innerHTML = '<tr><td colspan="8" class="empty-tip">暂无触发任务</td></tr>';
+      } else {
+        const sortedTasks = [...cachedTasks].sort((a, b) => (Number(b.priority || 0) - Number(a.priority || 0)));
+        sortedTasks.forEach(t => {
+          const enabled = t.enabled !== false;
+          const priority = Number(t.priority || 0);
+          const cmds = (Array.isArray(t.commands) && t.commands.length)
+            ? t.commands
+            : (t.command ? [t.command] : []);
+          const cmdHtml = cmds.map((c, idx) =>
+            `<div><code>${cmds.length > 1 ? `${idx + 1}. ` : ''}${escapeHtml(c)}</code></div>`
+          ).join('');
+          const tr = document.createElement('tr');
+          if (!enabled) tr.className = 'task-disabled';
+          tr.innerHTML = `
+            <td>
+              <label class="switch" title="${enabled ? '已启用，点击停用' : '已停用，点击启用'}">
+                <input type="checkbox" ${enabled ? 'checked' : ''} onchange="toggleTask('${t.id}', this.checked)" />
+                <span class="slider"></span>
+              </label>
+            </td>
+            <td><span class="badge prio">${priority}</span></td>
+            <td><strong>${escapeHtml(t.name)}</strong></td>
+            <td>${escapeHtml(accMap[t.account_id] || t.account_id)}</td>
+            <td><code>${escapeHtml(t.model_key)}</code></td>
+            <td>${escapeHtml(fmtCondition(t))}</td>
+            <td class="cmd-cell">${cmdHtml}</td>
+            <td>
+              <div class="row" style="gap:6px;flex-wrap:nowrap">
+                <button class="secondary btn-sm" onclick="editTask('${t.id}')">编辑</button>
+                <button class="danger btn-sm" onclick="delTask('${t.id}')">删除</button>
+              </div>
+            </td>
+          `;
+          tasksBody.appendChild(tr);
+        });
+      }
+
+      const logsBox = document.getElementById('logsBox');
+      const logs = s.logs || [];
+      logsBox.innerHTML = logs.length
+        ? logs.map(renderLogItem).join('')
+        : '<div class="empty-tip">暂无日志</div>';
+    }
+
+    async function saveSettings() {
+      const mins = Number(document.getElementById('intervalInput').value || 5);
+      const cooldown = Math.max(0, Number(document.getElementById('cooldownInput').value || 0));
+      const cooldown_scope = document.getElementById('cooldownScope').value || 'global';
+      await api('/api/settings', {
+        method: 'POST',
+        body: JSON.stringify({ interval_minutes: mins, trigger_cooldown_seconds: cooldown, cooldown_scope })
+      });
+      alert('设置已保存');
+    }
+
+    // ===== 额度走势图 (3d / 7d / 1month) =====
+    const QUOTA_TREND_SERIES = [
+      { key: 'gemini:5h', label: 'Gemini 5h', color: '#60a5fa', dash: '' },
+      { key: 'gemini:weekly', label: 'Gemini Weekly', color: '#0066cc', dash: '' },
+      { key: 'claude:5h', label: 'Claude 5h', color: '#fb923c', dash: '' },
+      { key: 'claude:weekly', label: 'Claude Weekly', color: '#ea580c', dash: '' },
+    ];
+    let quotaTrendRange = '7d';
+    let quotaTrendData = null;
+    let quotaTrendVisible = {
+      'gemini:5h': true,
+      'gemini:weekly': true,
+      'claude:5h': true,
+      'claude:weekly': true,
+    };
+    let quotaTrendRenderState = null;
+
+    function setQuotaTrendRange(rangeKey) {
+      quotaTrendRange = rangeKey;
+      document.querySelectorAll('.range-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === rangeKey);
+      });
+      loadQuotaHistory();
+    }
+
+    function toggleQuotaTrendSeries(key) {
+      quotaTrendVisible[key] = !quotaTrendVisible[key];
+      renderQuotaTrendLegend();
+      renderQuotaTrendChart();
+    }
+
+    function renderQuotaTrendLegend() {
+      const el = document.getElementById('quotaTrendLegend');
+      if (!el) return;
+      el.innerHTML = QUOTA_TREND_SERIES.map(s => {
+        const muted = quotaTrendVisible[s.key] ? '' : ' muted';
+        const style = s.dash
+          ? `background:repeating-linear-gradient(90deg,${s.color} 0,${s.color} 5px,transparent 5px,transparent 8px)`
+          : `background:${s.color}`;
+        return `<span class="trend-legend-item${muted}" onclick="toggleQuotaTrendSeries('${s.key}')" title="点击切换显示/隐藏">`
+          + `<span class="trend-swatch" style="${style}"></span>`
+          + `<span>${escapeHtml(s.label)}</span>`
+          + `</span>`;
+      }).join('');
+    }
+
+    async function loadQuotaHistory() {
+      renderQuotaTrendLegend();
+      try {
+        quotaTrendData = await api(`/api/quotas/history?range=${encodeURIComponent(quotaTrendRange)}`);
+        renderQuotaTrendChart();
+      } catch (e) {
+        const wrap = document.getElementById('quotaTrendChart');
+        if (wrap) wrap.innerHTML = `<div class="empty-tip">加载额度走势失败: ${escapeHtml(e.message)}</div>`;
+      }
+    }
+
+    function fmtTrendAxisTime(tsSec, rangeKey) {
+      const d = new Date(tsSec * 1000);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      if (rangeKey === '10h') return `${hh}:${mi}`;
+      if (rangeKey === '3d') return `${mm}-${dd} ${hh}:${mi}`;
+      return `${mm}-${dd}`;
+    }
+
+    function fmtTrendExactTime(tsSec) {
+      const d = new Date(tsSec * 1000);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`;
+    }
+
+    function renderQuotaTrendChart() {
+      const wrap = document.getElementById('quotaTrendChart');
+      const accSelect = document.getElementById('quotaTrendAccount');
+      if (!wrap) return;
+      const accId = accSelect ? accSelect.value : '';
+      const pts = (quotaTrendData && quotaTrendData.series && accId)
+        ? (quotaTrendData.series[accId] || [])
+        : [];
+
+      if (!accId || !pts.length) {
+        quotaTrendRenderState = null;
+        wrap.innerHTML = '<div class="empty-tip" style="padding:26px 0">暂无该时间范围内的额度历史记录，刷新配额后将自动开始记录走势</div>';
+        return;
+      }
+
+      const measuredW = Math.floor(wrap.clientWidth || wrap.parentElement?.clientWidth || 0);
+      const W = Math.max(480, measuredW || 900);
+      const H = 220;
+      const padL = 42, padR = 18, padT = 14, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const startTs = Number(quotaTrendData.start_ts || (pts[0].ts - 3600));
+      const endTs = Math.max(Number(quotaTrendData.end_ts || pts[pts.length - 1].ts), startTs + 60);
+      const span = Math.max(60, endTs - startTs);
+
+      const xForTs = (ts) => padL + ((Math.max(startTs, Math.min(endTs, ts)) - startTs) / span) * plotW;
+      const yForPct = (pct) => padT + plotH - (Math.max(0, Math.min(100, pct)) / 100) * plotH;
+
+      // Y gridlines (0, 25, 50, 75, 100)
+      const yTicks = [0, 25, 50, 75, 100];
+      const yGridSvg = yTicks.map(v => {
+        const y = yForPct(v).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#eceef0" stroke-width="1" />`
+          + `<text x="${padL - 6}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#767676">${v}%</text>`;
+      }).join('');
+
+      // X ticks (5 evenly spaced)
+      const xTickCount = 5;
+      const xTicksSvg = [];
+      for (let i = 0; i < xTickCount; i++) {
+        const frac = i / (xTickCount - 1);
+        const ts = Math.round(startTs + frac * span);
+        const x = (padL + frac * plotW).toFixed(1);
+        const anchor = i === 0 ? 'start' : (i === xTickCount - 1 ? 'end' : 'middle');
+        xTicksSvg.push(
+          `<line x1="${x}" y1="${padT + plotH}" x2="${x}" y2="${padT + plotH + 4}" stroke="#d0d7de" stroke-width="1" />`
+          + `<text x="${x}" y="${H - 6}" text-anchor="${anchor}" font-size="10" fill="#767676">${escapeHtml(fmtTrendAxisTime(ts, quotaTrendRange))}</text>`
+        );
+      }
+
+      // Build monotone-clamped smooth cubic Bezier path so curves never overshoot 0%-100%
+      const buildSmoothPath = (xyPts) => {
+        if (!xyPts.length) return '';
+        if (xyPts.length === 1) return `M ${xyPts[0].x.toFixed(1)},${xyPts[0].y.toFixed(1)}`;
+        const minY = padT;
+        const maxY = padT + plotH;
+        const clampY = (y) => Math.max(minY, Math.min(maxY, y));
+        let d = `M ${xyPts[0].x.toFixed(1)},${xyPts[0].y.toFixed(1)}`;
+        for (let i = 0; i < xyPts.length - 1; i++) {
+          const p0 = xyPts[Math.max(0, i - 1)];
+          const p1 = xyPts[i];
+          const p2 = xyPts[i + 1];
+          const p3 = xyPts[Math.min(xyPts.length - 1, i + 2)];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
+          d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+        }
+        return d;
+      };
+
+      // Series smooth paths (no static dots; only show a dot if there is a single point)
+      const seriesSvg = QUOTA_TREND_SERIES.map(s => {
+        if (!quotaTrendVisible[s.key]) return '';
+        const valid = pts.filter(p => p[s.key] !== null && p[s.key] !== undefined);
+        if (!valid.length) return '';
+        const xyPts = valid.map(p => ({ x: xForTs(p.ts), y: yForPct(Number(p[s.key])) }));
+        const dashAttr = s.dash ? ` stroke-dasharray="${s.dash}"` : '';
+        if (xyPts.length >= 2) {
+          return `<path fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${dashAttr} d="${buildSmoothPath(xyPts)}" />`;
+        }
+        return `<circle cx="${xyPts[0].x.toFixed(1)}" cy="${xyPts[0].y.toFixed(1)}" r="2.8" fill="${s.color}" />`;
+      }).join('');
+
+      // Hover active dots (one per series)
+      const activeDotsSvg = QUOTA_TREND_SERIES.map(s =>
+        `<circle id="qtDot_${s.key.replace(':', '_')}" cx="0" cy="0" r="4.2" fill="${s.color}" stroke="#ffffff" stroke-width="1.6" style="display:none" />`
+      ).join('');
+
+      quotaTrendRenderState = {
+        W, H, padL, padR, padT, padB, plotW, plotH,
+        startTs, endTs, span, pts
+      };
+
+      wrap.innerHTML = `
+        <svg id="quotaTrendSvg" viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;overflow:visible"
+          onmousemove="onQuotaTrendHover(event)" onmouseleave="onQuotaTrendLeave()">
+          ${yGridSvg}
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#d0d7de" stroke-width="1" />
+          ${xTicksSvg.join('')}
+          ${seriesSvg}
+          <line id="qtCrosshair" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#6e7781" stroke-width="1" stroke-dasharray="3 3" style="display:none" />
+          ${activeDotsSvg}
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" />
+        </svg>
+        <div id="quotaTrendTooltip" class="chart-tooltip"></div>
+      `;
+    }
+
+    function onQuotaTrendHover(evt) {
+      const st = quotaTrendRenderState;
+      if (!st || !st.pts.length) return;
+      const svg = document.getElementById('quotaTrendSvg');
+      const wrap = document.getElementById('quotaTrendChart');
+      const tt = document.getElementById('quotaTrendTooltip');
+      const ch = document.getElementById('qtCrosshair');
+      if (!svg || !wrap || !tt || !ch) return;
+
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const svgX = ((evt.clientX - rect.left) / rect.width) * st.W;
+      const clampedX = Math.max(st.padL, Math.min(st.W - st.padR, svgX));
+      const hoverTs = st.startTs + ((clampedX - st.padL) / st.plotW) * st.span;
+
+      // Nearest point by timestamp
+      let best = st.pts[0];
+      let bestDist = Math.abs(st.pts[0].ts - hoverTs);
+      for (let i = 1; i < st.pts.length; i++) {
+        const d = Math.abs(st.pts[i].ts - hoverTs);
+        if (d < bestDist) {
+          bestDist = d;
+          best = st.pts[i];
+        }
+      }
+
+      const px = st.padL + ((Math.max(st.startTs, Math.min(st.endTs, best.ts)) - st.startTs) / st.span) * st.plotW;
+      ch.setAttribute('x1', px.toFixed(1));
+      ch.setAttribute('x2', px.toFixed(1));
+      ch.style.display = 'block';
+
+      const rows = [];
+      QUOTA_TREND_SERIES.forEach(s => {
+        const dot = document.getElementById('qtDot_' + s.key.replace(':', '_'));
+        const val = best[s.key];
+        const show = quotaTrendVisible[s.key] && val !== null && val !== undefined;
+        if (dot) {
+          if (show) {
+            const py = st.padT + st.plotH - (Math.max(0, Math.min(100, Number(val))) / 100) * st.plotH;
+            dot.setAttribute('cx', px.toFixed(1));
+            dot.setAttribute('cy', py.toFixed(1));
+            dot.style.display = 'block';
+          } else {
+            dot.style.display = 'none';
+          }
+        }
+        if (quotaTrendVisible[s.key]) {
+          const valStr = (val !== null && val !== undefined) ? `${val}%` : '--';
+          rows.push(
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">`
+            + `<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:6px"></span>${escapeHtml(s.label)}</span>`
+            + `<span style="font-weight:600;color:#ffffff">${valStr}</span>`
+            + `</div>`
+          );
+        }
+      });
+
+      tt.innerHTML = `<div class="tt-head">${escapeHtml(fmtTrendExactTime(best.ts))}</div>${rows.join('')}`;
+      tt.style.display = 'block';
+
+      const wrapRect = wrap.getBoundingClientRect();
+      const relX = evt.clientX - wrapRect.left;
+      const relY = evt.clientY - wrapRect.top;
+      const ttW = tt.offsetWidth || 160;
+      const ttH = tt.offsetHeight || 80;
+      let left = relX + 14;
+      if (left + ttW > wrapRect.width - 4) left = Math.max(4, relX - ttW - 14);
+      let top = relY - ttH / 2;
+      top = Math.max(4, Math.min(wrapRect.height - ttH - 4, top));
+      tt.style.left = `${left}px`;
+      tt.style.top = `${top}px`;
+    }
+
+    function onQuotaTrendLeave() {
+      const tt = document.getElementById('quotaTrendTooltip');
+      const ch = document.getElementById('qtCrosshair');
+      if (tt) tt.style.display = 'none';
+      if (ch) ch.style.display = 'none';
+      QUOTA_TREND_SERIES.forEach(s => {
+        const dot = document.getElementById('qtDot_' + s.key.replace(':', '_'));
+        if (dot) dot.style.display = 'none';
+      });
+    }
+
+    let _quotaTrendResizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (!quotaTrendData) return;
+      clearTimeout(_quotaTrendResizeTimer);
+      _quotaTrendResizeTimer = setTimeout(() => renderQuotaTrendChart(), 100);
+    });
+
+    async function refreshQuotas(btn) {
+      btn.disabled = true;
+      btn.textContent = '刷新中...';
+      try {
+        const r = await api('/api/quotas/refresh', { method: 'POST' });
+        await loadState();
+        const skipMsg = r.skipped ? `，冷却忽略 ${r.skipped} 个` : '';
+        alert(`刷新完成：${r.refreshed} 个账号，触发 ${r.triggered} 个任务${skipMsg}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '立即刷新配额';
+      }
+    }
+
+    async function addAccount() {
+      const email = document.getElementById('accEmail').value.trim();
+      const refresh_token = document.getElementById('accToken').value.trim();
+      if (!email || !refresh_token) return alert('请填写邮箱和 refresh_token');
+      await api('/api/accounts', { method: 'POST', body: JSON.stringify({ email, refresh_token }) });
+      document.getElementById('accEmail').value = '';
+      document.getElementById('accToken').value = '';
+      await loadState();
+    }
+
+    async function delAccount(id) {
+      await api('/api/accounts/' + id, { method: 'DELETE' });
+      await loadState();
+    }
+
+    async function importHost() {
+      const r = await api('/api/accounts/import-host', { method: 'POST' });
+      await loadState();
+      alert(`扫描到 ${r.found} 个账号，新增 ${r.added} 个`);
+    }
+
+    async function startOAuth() {
+      const r = await api('/api/oauth/start');
+      window.open(r.url, '_blank');
+    }
+
+    function updateCmdRowButtons() {
+      const container = document.getElementById('cmdRows');
+      const rows = container.querySelectorAll('.cmd-row');
+      rows.forEach((row, idx) => {
+        const idxEl = row.querySelector('.cmd-idx');
+        if (idxEl) idxEl.textContent = String(idx + 1);
+        const rmBtn = row.querySelector('.cmd-remove-btn');
+        if (rmBtn) rmBtn.disabled = rows.length <= 1;
+        const input = row.querySelector('.cmd-input');
+        if (input) {
+          input.placeholder = idx === 0
+            ? '输入命令行，支持 {account} {model} {quota}'
+            : `输入第 ${idx + 1} 条命令行`;
+        }
+      });
+    }
+
+    function createCommandRowElement(value = '') {
+      const container = document.getElementById('cmdRows');
+      const row = document.createElement('div');
+      row.className = 'cmd-row';
+
+      const idxEl = document.createElement('span');
+      idxEl.className = 'cmd-idx';
+      idxEl.textContent = '1';
+
+      const input = document.createElement('input');
+      input.className = 'cmd-input';
+      input.value = value;
+
+      const testBtn = document.createElement('button');
+      testBtn.type = 'button';
+      testBtn.className = 'secondary';
+      testBtn.textContent = '测试';
+      testBtn.title = '仅测试执行这一条命令';
+      testBtn.onclick = () => testSingleCmd(input.value, testBtn);
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'secondary icon-btn';
+      addBtn.textContent = '+';
+      addBtn.title = '在下方新增一行命令';
+      addBtn.onclick = () => {
+        const newRow = createCommandRowElement('');
+        row.insertAdjacentElement('afterend', newRow);
+        updateCmdRowButtons();
+        newRow.querySelector('.cmd-input').focus();
+      };
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'secondary icon-btn cmd-remove-btn';
+      rmBtn.textContent = '-';
+      rmBtn.title = '删除该行（最少保留一行）';
+      rmBtn.onclick = () => {
+        if (container.querySelectorAll('.cmd-row').length <= 1) return;
+        row.remove();
+        updateCmdRowButtons();
+      };
+
+      row.appendChild(idxEl);
+      row.appendChild(input);
+      row.appendChild(testBtn);
+      row.appendChild(addBtn);
+      row.appendChild(rmBtn);
+      return row;
+    }
+
+    function setCommandRows(commands) {
+      const container = document.getElementById('cmdRows');
+      container.innerHTML = '';
+      const list = (commands && commands.length) ? commands : [''];
+      list.forEach(c => container.appendChild(createCommandRowElement(c)));
+      updateCmdRowButtons();
+    }
+
+    function getCommandsFromRows() {
+      return Array.from(document.querySelectorAll('#cmdRows .cmd-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+    }
+
+    async function testSingleCmd(rawCmd, btn) {
+      const command = (rawCmd || '').trim();
+      if (!command) return alert('该行命令为空');
+      const account_id = document.getElementById('taskAccount').value || null;
+      const model_key = document.getElementById('taskModel').value || null;
+      const el = document.getElementById('testResult');
+      btn.disabled = true;
+      btn.textContent = '测试中...';
+      el.className = 'test-output show';
+      el.textContent = '执行中...';
+      try {
+        const r = await api('/api/tasks/test-command', {
+          method: 'POST',
+          body: JSON.stringify({ command, commands: [command], account_id, model_key })
+        });
+        el.className = 'test-output show ' + (r.success ? 'ok' : 'err');
+        const step = (r.steps && r.steps[0]) || r;
+        el.textContent = `[退出码 ${step.returncode}] (${step.duration_ms}ms) ${step.command || r.rendered_command || command}\n=> ${step.stdout || step.stderr || '无输出'}`;
+      } catch (err) {
+        el.className = 'test-output show err';
+        el.textContent = '测试失败: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '测试';
+      }
+    }
+
+    function syncThresholdVisibility() {
+      const cond = document.getElementById('taskCondition').value;
+      const wrap = document.getElementById('taskThresholdWrap');
+      const label = document.getElementById('taskThresholdLabel');
+      if (cond === 'reset_to_100') {
+        wrap.style.display = 'none';
+      } else {
+        wrap.style.display = 'flex';
+        label.textContent = cond === 'increased' ? '最小增幅 (%)' : '阈值 (%)';
+      }
+    }
+
+    function editTask(id) {
+      const t = cachedTasks.find(item => item.id === id);
+      if (!t) return;
+      editingTaskId = t.id;
+      document.getElementById('taskFormPanel').classList.add('editing');
+      document.getElementById('taskName').value = t.name || '';
+      document.getElementById('taskAccount').value = t.account_id || '';
+      document.getElementById('taskModel').value = t.model_key || 'gemini:5h';
+      document.getElementById('taskCondition').value = t.condition || 'increased';
+      document.getElementById('taskThreshold').value = t.threshold ?? 3;
+      document.getElementById('taskPriority').value = t.priority ?? 0;
+      const cmds = (Array.isArray(t.commands) && t.commands.length)
+        ? t.commands
+        : (t.command ? [t.command] : ['']);
+      setCommandRows(cmds);
+      document.getElementById('taskSubmitBtn').textContent = '保存修改';
+      document.getElementById('taskCancelBtn').style.display = 'inline-flex';
+      syncThresholdVisibility();
+      document.getElementById('taskName').focus();
+    }
+
+    function cancelEditTask() {
+      editingTaskId = null;
+      document.getElementById('taskFormPanel').classList.remove('editing');
+      document.getElementById('taskName').value = '';
+      document.getElementById('taskThreshold').value = 3;
+      document.getElementById('taskPriority').value = 0;
+      setCommandRows(['']);
+      document.getElementById('taskSubmitBtn').textContent = '添加任务';
+      document.getElementById('taskCancelBtn').style.display = 'none';
+      syncThresholdVisibility();
+    }
+
+    function buildDefaultTaskName(accountId, modelKey, condition, threshold) {
+      const accSelect = document.getElementById('taskAccount');
+      const selectedOpt = accSelect && accSelect.options[accSelect.selectedIndex];
+      const email = selectedOpt ? selectedOpt.textContent.trim() : '';
+      const emailPrefix = (email || accountId || 'account').split('@')[0].trim();
+      const modelPart = String(modelKey || 'gemini:5h').replace(/:/g, '_');
+      let condPart = condition || 'increased';
+      if (condition === 'increased') condPart = `+${threshold}`;
+      else if (condition === 'reset_to_100') condPart = 'to100';
+      else if (condition === 'gte') condPart = `gte${threshold}`;
+      else if (condition === 'lte') condPart = `lte${threshold}`;
+      return `${emailPrefix}_${modelPart}_${condPart}`;
+    }
+
+    async function saveTask() {
+      const account_id = document.getElementById('taskAccount').value;
+      const model_key = document.getElementById('taskModel').value;
+      const condition = document.getElementById('taskCondition').value;
+      const threshold = Number(document.getElementById('taskThreshold').value || 3);
+      const priority = Number(document.getElementById('taskPriority').value || 0);
+      const commands = getCommandsFromRows();
+      if (!account_id || !commands.length) return alert('请选择账号并填写至少一条命令行');
+      const rawName = document.getElementById('taskName').value.trim();
+      const name = rawName || buildDefaultTaskName(account_id, model_key, condition, threshold);
+      const existing = editingTaskId ? cachedTasks.find(item => item.id === editingTaskId) : null;
+      const enabled = existing ? (existing.enabled !== false) : true;
+      const payload = {
+        name,
+        account_id,
+        model_key,
+        condition,
+        threshold,
+        priority,
+        command: commands[0],
+        commands,
+        enabled
+      };
+      if (editingTaskId) {
+        await api('/api/tasks/' + editingTaskId, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+        cancelEditTask();
+      } else {
+        await api('/api/tasks', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        setCommandRows(['']);
+      }
+      await loadState();
+    }
+
+    async function toggleTask(id, enabled) {
+      await api('/api/tasks/' + id + '/toggle', {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled })
+      });
+      await loadState();
+    }
+
+    async function delTask(id) {
+      if (editingTaskId === id) cancelEditTask();
+      await api('/api/tasks/' + id, { method: 'DELETE' });
+      await loadState();
+    }
+
+    setCommandRows(['']);
+    syncThresholdVisibility();
+    loadState();
+    setInterval(loadState, 15000);
+
+    // ==================== Antigravity Switcher & Tabs ====================
+    let agStatus = null;
+    let activeTab = 'accounts';
+    let selectedProjectId = '__all__';
+    let selectedConvId = null;
+    let cachedProjects = [];
+    let cachedConversations = [];
+    let lastProjectStats = {};
+    let searchDebounceTimer = null;
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tabBtnQuota').classList.toggle('active', tab === 'quota');
+      document.getElementById('tabBtnAccounts').classList.toggle('active', tab === 'accounts');
+      document.getElementById('tabBtnProjects').classList.toggle('active', tab === 'projects');
+      document.getElementById('tabBtnSkills').classList.toggle('active', tab === 'skills');
+      document.getElementById('tabBtnMcp').classList.toggle('active', tab === 'mcp');
+      document.getElementById('paneQuota').classList.toggle('active', tab === 'quota');
+      document.getElementById('paneAccounts').classList.toggle('active', tab === 'accounts');
+      document.getElementById('paneProjects').classList.toggle('active', tab === 'projects');
+      document.getElementById('paneSkills').classList.toggle('active', tab === 'skills');
+      document.getElementById('paneMcp').classList.toggle('active', tab === 'mcp');
+      if (tab === 'quota') {
+        requestAnimationFrame(() => renderQuotaTrendChart());
+      } else if (tab === 'accounts') {
+        loadAntigravityStatus();
+      } else if (tab === 'projects') {
+        loadProjectsAndSessions();
+      } else if (tab === 'skills') {
+        loadSkills();
+      } else if (tab === 'mcp') {
+        loadMcpServers();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function loadAntigravityStatus() {
+      try {
+        agStatus = await api('/api/antigravity/status');
+        const runEl = document.getElementById('agRunBadge');
+        runEl.textContent = agStatus.running ? `运行中 (${agStatus.process_count} 进程)` : '未运行';
+        runEl.className = 'badge ' + (agStatus.running ? 'ok' : '');
+
+        const activeEl = document.getElementById('agActiveAcc');
+        activeEl.textContent = agStatus.active_email || (agStatus.active_refresh_token_prefix ? `未纳管 (${agStatus.active_refresh_token_prefix})` : '未检测到凭据');
+
+        const qBadge = document.getElementById('quotaActiveAccBadge');
+        if (agStatus.active_email) {
+          qBadge.style.display = 'inline-flex';
+          qBadge.className = 'badge ok';
+          qBadge.textContent = `当前登录: ${agStatus.active_email}`;
+        } else {
+          qBadge.style.display = 'none';
+        }
+
+        const exeInput = document.getElementById('agExePath');
+        if (document.activeElement !== exeInput && agStatus.exe_path) {
+          exeInput.value = agStatus.exe_path;
+        }
+        await loadState();
+      } catch (err) {
+        console.error('loadAntigravityStatus failed', err);
+      }
+    }
+
+    async function switchToAccount(accountId, email, btn) {
+      const restart = document.getElementById('switchRestartCheck').checked;
+      const exePath = (document.getElementById('agExePath').value || '').trim() || null;
+      const tip = restart
+        ? `确定切换 Antigravity 账号为 ${email}？\n将刷新凭据、关闭当前 Antigravity 并重新启动。`
+        : `确定仅写入 ${email} 的 Antigravity 系统凭据（不自动重启）？`;
+      if (!confirm(tip)) return;
+      const origText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '切换中...';
+      }
+      try {
+        const r = await api(`/api/accounts/${accountId}/switch`, {
+          method: 'POST',
+          body: JSON.stringify({ restart, exe_path: exePath })
+        });
+        await loadAntigravityStatus();
+        if (r.launch_error) {
+          alert(`凭据已切换到 ${r.email}，但重启 Antigravity 失败：\n${r.launch_error}`);
+        } else {
+          alert(`已成功切换到 ${r.email}${restart ? '，并已重启 Antigravity' : '（凭据已写入）'}。`);
+        }
+      } catch (err) {
+        alert('切换失败：' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      }
+    }
+
+    function debounceLoadSessions() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(loadProjectsAndSessions, 250);
+    }
+
+    function fmtTimeShort(raw) {
+      if (!raw) return '--';
+      const d = new Date(raw);
+      if (isNaN(d.getTime())) return String(raw).slice(0, 16);
+      return d.toLocaleString();
+    }
+
+    function fmtTokens(n) {
+      const v = Number(n || 0);
+      if (v >= 1000000) return (v / 1000000).toFixed(2) + 'M';
+      if (v >= 1000) return (v / 1000).toFixed(1) + 'K';
+      return String(v);
+    }
+
+    async function loadProjectsAndSessions() {
+      const filterMode = document.getElementById('convFilterArchive').value;
+      const kw = document.getElementById('convSearch').value.trim();
+      const params = new URLSearchParams();
+      params.set('include_archived', filterMode === 'active' ? 'false' : 'true');
+      if (kw) params.set('keyword', kw);
+      if (selectedProjectId && selectedProjectId !== '__all__') {
+        params.set('project_id', selectedProjectId);
+      }
+
+      const data = await api('/api/projects-conversations?' + params.toString());
+      cachedProjects = data.projects || [];
+      let convs = data.conversations || [];
+      if (filterMode === 'archived') {
+        convs = convs.filter(c => c.archived);
+      }
+      cachedConversations = convs;
+
+      const stats = data.stats || {};
+      lastProjectStats = stats;
+      const hiddenCount = cachedProjects.filter(p => p.hidden).length;
+      const hiddenLbl = document.getElementById('hiddenProjLabel');
+      if (hiddenLbl) hiddenLbl.textContent = `隐藏项(${hiddenCount})`;
+      const badge = document.getElementById('tabRunningBadge');
+      badge.textContent = String(stats.active || 0);
+      badge.className = 'badge ' + (stats.running > 0 ? 'ok' : '');
+      badge.title = `活跃 ${stats.active || 0} / 运行中 ${stats.running || 0} / 已归档 ${stats.archived || 0}`;
+
+      renderProjectList(stats);
+      renderConversationsTable();
+    }
+
+    function renderProjectList(stats) {
+      const box = document.getElementById('projectList');
+      box.innerHTML = '';
+
+      const allItem = document.createElement('div');
+      allItem.className = 'project-item' + (selectedProjectId === '__all__' ? ' active' : '');
+      allItem.onclick = () => {
+        selectedProjectId = '__all__';
+        document.getElementById('convPanelTitle').textContent = '全部会话';
+        loadProjectsAndSessions();
+      };
+      allItem.innerHTML = `
+        <div class="project-item-head">
+          <span class="project-name">全部项目</span>
+          <span class="badge">${stats.total || 0}</span>
+        </div>
+        <div class="project-meta">
+          <span>活跃 ${stats.active || 0} · 归档 ${stats.archived || 0}</span>
+          ${stats.running ? `<span class="badge ok">运行中 ${stats.running}</span>` : ''}
+        </div>
+      `;
+      box.appendChild(allItem);
+
+      let draggingPinnedPid = null;
+      const showHidden = Boolean(document.getElementById('showHiddenProjects') && document.getElementById('showHiddenProjects').checked);
+
+      const visibleProjects = cachedProjects.filter(p => showHidden || !p.hidden);
+      visibleProjects.forEach(p => {
+        const el = document.createElement('div');
+        const isPinned = Boolean(p.pinned);
+        const isHidden = Boolean(p.hidden);
+        el.className = 'project-item'
+          + (selectedProjectId === p.project_id ? ' active' : '')
+          + (isPinned ? ' pinned' : '')
+          + (isHidden ? ' task-disabled' : '');
+        el.dataset.pid = p.project_id;
+        el.onclick = () => {
+          selectedProjectId = p.project_id;
+          document.getElementById('convPanelTitle').textContent = `项目：${p.name}`;
+          loadProjectsAndSessions();
+        };
+
+        if (isPinned) {
+          el.draggable = true;
+          el.ondragstart = (e) => {
+            draggingPinnedPid = p.project_id;
+            el.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', p.project_id);
+          };
+          el.ondragend = () => {
+            draggingPinnedPid = null;
+            el.classList.remove('dragging');
+            box.querySelectorAll('.drag-over-top,.drag-over-bottom').forEach(n => {
+              n.classList.remove('drag-over-top', 'drag-over-bottom');
+            });
+          };
+          el.ondragover = (e) => {
+            if (!draggingPinnedPid || draggingPinnedPid === p.project_id) return;
+            e.preventDefault();
+            const rect = el.getBoundingClientRect();
+            const isTop = (e.clientY - rect.top) < rect.height / 2;
+            el.classList.toggle('drag-over-top', isTop);
+            el.classList.toggle('drag-over-bottom', !isTop);
+          };
+          el.ondragleave = () => {
+            el.classList.remove('drag-over-top', 'drag-over-bottom');
+          };
+          el.ondrop = async (e) => {
+            e.preventDefault();
+            const fromPid = draggingPinnedPid || e.dataTransfer.getData('text/plain');
+            const toPid = p.project_id;
+            const rect = el.getBoundingClientRect();
+            const insertBefore = (e.clientY - rect.top) < rect.height / 2;
+            el.classList.remove('drag-over-top', 'drag-over-bottom');
+            if (!fromPid || fromPid === toPid) return;
+            const currentOrder = cachedProjects.filter(x => x.pinned).map(x => x.project_id);
+            const fromIdx = currentOrder.indexOf(fromPid);
+            if (fromIdx < 0) return;
+            currentOrder.splice(fromIdx, 1);
+            let toIdx = currentOrder.indexOf(toPid);
+            if (toIdx < 0) return;
+            if (!insertBefore) toIdx += 1;
+            currentOrder.splice(toIdx, 0, fromPid);
+            await savePinnedProjectOrder(currentOrder);
+          };
+        }
+
+        const isOutside = p.project_id === 'outside-of-project';
+        const pathWarn = (!isOutside && p.workspace_path && !p.path_exists)
+          ? '<span class="badge err" title="本地磁盘路径不存在">路径缺失</span>'
+          : '';
+        el.innerHTML = `
+          <div class="project-item-head">
+            <div class="project-name-wrap">
+              ${isPinned ? '<span class="drag-handle" title="拖动调整置顶顺序">⋮⋮</span>' : ''}
+              <span class="project-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+              <button type="button" class="edit-name-btn pin-btn ${isPinned ? 'pinned' : ''}" title="${isPinned ? '取消置顶' : '置顶项目'}" onclick="event.stopPropagation(); togglePinProject('${p.project_id}', ${!isPinned})">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"/></svg>
+              </button>
+              ${!isOutside ? `<button type="button" class="edit-name-btn" title="修改项目名称" onclick="event.stopPropagation(); renameProject('${p.project_id}')">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5z"/></svg>
+              </button>` : ''}
+            </div>
+            <div class="row" style="gap:4px;flex-shrink:0">
+              ${pathWarn}
+              ${p.running_count ? `<span class="badge ok">运行 ${p.running_count}</span>` : ''}
+              <span class="badge">${p.active_count}/${p.total_count}</span>
+            </div>
+          </div>
+          <div class="project-path" title="${escapeHtml(p.workspace_path || '无工作区路径')}">${escapeHtml(p.workspace_path || '无工作区路径')}</div>
+          <div class="project-meta">
+            <span>${isHidden ? '<span class="badge warn" style="margin-right:4px">已隐藏</span>' : ''}活跃 ${p.active_count} · 归档 ${p.archived_count}</span>
+            <div class="row" style="gap:4px">
+              ${(!isOutside && p.has_config_file) ? `<button class="secondary btn-sm" style="height:22px;padding:0 7px;font-size:11px" onclick="event.stopPropagation(); toggleHideProject('${p.project_id}', ${!isHidden})">${isHidden ? '恢复' : '隐藏'}</button>` : ''}
+              ${!isOutside ? `<button class="secondary btn-sm" style="height:22px;padding:0 7px;font-size:11px" onclick="event.stopPropagation(); openPathModal('${p.project_id}')">改路径</button>` : ''}
+            </div>
+          </div>
+        `;
+        box.appendChild(el);
+      });
+    }
+
+    function renderConversationsTable() {
+      const tbody = document.getElementById('conversationsBody');
+      tbody.innerHTML = '';
+      if (!cachedConversations.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty-tip">当前筛选条件下暂无会话</td></tr>';
+        return;
+      }
+      cachedConversations.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.className = 'conv-row' + (c.conversation_id === selectedConvId ? ' selected' : '') + (c.archived ? ' task-disabled' : '');
+        tr.onclick = () => selectConversation(c.conversation_id);
+        let statusBadge = '<span class="badge">空闲</span>';
+        if (c.archived) statusBadge = '<span class="badge warn">已归档</span>';
+        else if (c.status === 'running') statusBadge = '<span class="badge ok">运行中</span>';
+
+        tr.innerHTML = `
+          <td>
+            <div style="font-weight:500">${escapeHtml(c.title)}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">${escapeHtml(c.conversation_id.slice(0, 12))}</div>
+          </td>
+          <td><span class="badge" title="${escapeHtml(c.workspace_path)}">${escapeHtml(c.project_name)}</span></td>
+          <td>${statusBadge}</td>
+          <td style="font-family:var(--mono)">${c.step_count}</td>
+          <td>${(c.checkpoint_count || 0) > 0 ? `<span class="badge err" title="已压缩 ${c.checkpoint_count} 次">${c.checkpoint_count} 次</span>` : '<span style="color:var(--text-muted);font-family:var(--mono)">0</span>'}</td>
+          <td style="font-size:11.5px;color:var(--text-secondary)">${escapeHtml(fmtTimeShort(c.last_modified_time))}</td>
+          <td>
+            <div class="row" style="gap:5px;flex-wrap:nowrap">
+              <button class="secondary btn-sm" onclick="event.stopPropagation(); toggleArchiveConv('${c.conversation_id}', ${!c.archived})">${c.archived ? '恢复' : '归档'}</button>
+              <button class="secondary btn-sm" onclick="event.stopPropagation(); openMoveConvModal('${c.conversation_id}')">移动</button>
+              <button class="secondary btn-sm" ${c.status === 'running' ? 'disabled title="运行中的会话暂不可克隆"' : 'title="克隆完整上下文为独立副本"'} onclick="event.stopPropagation(); openCloneConvModal('${c.conversation_id}')">副本</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function toggleArchiveConv(cid, archived) {
+      await api(`/api/conversations/${cid}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ archived })
+      });
+      await loadProjectsAndSessions();
+    }
+
+    async function toggleHideProject(pid, hidden) {
+      const proj = cachedProjects.find(p => p.project_id === pid);
+      const name = proj ? proj.name : pid;
+      if (hidden && !confirm(`确定将项目 "${name}" 设为隐藏？\n将同步在 Antigravity 配置中标记为已归档并隐藏其活跃会话（数据不会删除），重启 Antigravity 后即不再显示，随时可在网页中恢复。`)) {
+        return;
+      }
+      try {
+        await api(`/api/projects/${pid}/hide`, {
+          method: 'POST',
+          body: JSON.stringify({ hidden })
+        });
+        await loadProjectsAndSessions();
+      } catch (err) {
+        alert((hidden ? '隐藏' : '恢复') + '失败：' + err.message);
+      }
+    }
+
+    async function togglePinProject(pid, pinned) {
+      await api(`/api/projects/${pid}/pin`, {
+        method: 'POST',
+        body: JSON.stringify({ pinned })
+      });
+      await loadProjectsAndSessions();
+    }
+
+    async function savePinnedProjectOrder(order) {
+      await api('/api/projects/pinned-order', {
+        method: 'POST',
+        body: JSON.stringify({ order })
+      });
+      await loadProjectsAndSessions();
+    }
+
+    async function renameProject(pid) {
+      const proj = cachedProjects.find(p => p.project_id === pid);
+      if (!proj) return;
+      const input = prompt(`修改项目名称（留空恢复默认名：${proj.default_name || proj.name}）`, proj.name || '');
+      if (input === null) return;
+      await api(`/api/projects/${pid}/rename`, {
+        method: 'POST',
+        body: JSON.stringify({ name: input.trim() })
+      });
+      await loadProjectsAndSessions();
+      if (selectedProjectId === pid) {
+        const updated = cachedProjects.find(p => p.project_id === pid);
+        if (updated) document.getElementById('convPanelTitle').textContent = `项目：${updated.name}`;
+      }
+    }
+
+    function openPathModal(pid) {
+      const proj = cachedProjects.find(p => p.project_id === pid);
+      if (!proj) return;
+      document.getElementById('pathModalPid').value = proj.project_id;
+      document.getElementById('pathModalOld').value = proj.workspace_path || '';
+      document.getElementById('pathModalNew').value = proj.workspace_path || '';
+      document.getElementById('pathModalMoveFolder').checked = false;
+      document.getElementById('pathModal').classList.add('open');
+    }
+
+    function closePathModal() {
+      document.getElementById('pathModal').classList.remove('open');
+    }
+
+    async function submitProjectPathUpdate() {
+      const pid = document.getElementById('pathModalPid').value.trim();
+      const oldPath = document.getElementById('pathModalOld').value.trim();
+      const newPath = document.getElementById('pathModalNew').value.trim();
+      const moveFolder = document.getElementById('pathModalMoveFolder').checked;
+      if (!newPath) return alert('请输入新路径');
+      const actionDesc = moveFolder
+        ? `将同时移动磁盘文件夹:\n${oldPath}\n  -> ${newPath}\n并更新该项目下全部会话的路径记录。确定继续？`
+        : `仅更新 Antigravity 会话记录中的路径为:\n${newPath}\n（不动磁盘文件夹）。确定继续？`;
+      if (!confirm(actionDesc)) return;
+      try {
+        const r = await api(`/api/projects/${pid}/update-path`, {
+          method: 'POST',
+          body: JSON.stringify({ new_path: newPath, move_folder: moveFolder })
+        });
+        closePathModal();
+        await loadProjectsAndSessions();
+        alert(`修改成功：已更新 ${r.updated_conversations} 个会话${r.moved_folder ? '，并已移动磁盘文件夹' : ''}。`);
+      } catch (err) {
+        alert('修改失败：' + err.message);
+      }
+    }
+
+    function openMoveConvModal(cid) {
+      const conv = cachedConversations.find(c => c.conversation_id === cid);
+      if (!conv) return;
+      document.getElementById('moveConvId').value = conv.conversation_id;
+      document.getElementById('moveConvTitle').value = `${conv.title} (${conv.conversation_id.slice(0, 8)})`;
+      const sel = document.getElementById('moveTargetProject');
+      sel.innerHTML = '';
+      const outsideOpt = document.createElement('option');
+      outsideOpt.value = 'outside-of-project';
+      outsideOpt.textContent = '无项目 (默认区)';
+      sel.appendChild(outsideOpt);
+
+      cachedProjects.forEach(p => {
+        if (p.project_id === 'outside-of-project') return;
+        const opt = document.createElement('option');
+        opt.value = p.project_id;
+        opt.textContent = `${p.name} (${p.workspace_path || p.project_id.slice(0, 8)})`;
+        sel.appendChild(opt);
+      });
+      sel.value = conv.project_id || 'outside-of-project';
+      syncMoveTargetPath();
+      document.getElementById('moveConvModal').classList.add('open');
+    }
+
+    function syncMoveTargetPath() {
+      const pid = document.getElementById('moveTargetProject').value;
+      const proj = cachedProjects.find(p => p.project_id === pid);
+      document.getElementById('moveTargetPath').value = (pid === 'outside-of-project') ? '' : (proj ? proj.workspace_path : '');
+    }
+
+    function closeMoveConvModal() {
+      document.getElementById('moveConvModal').classList.remove('open');
+    }
+
+    async function submitMoveConversation() {
+      const cid = document.getElementById('moveConvId').value;
+      const pid = document.getElementById('moveTargetProject').value;
+      const path = document.getElementById('moveTargetPath').value.trim();
+      try {
+        await api(`/api/conversations/${cid}/move`, {
+          method: 'POST',
+          body: JSON.stringify({ target_project_id: pid, target_workspace_path: path })
+        });
+        closeMoveConvModal();
+        await loadProjectsAndSessions();
+      } catch (err) {
+        alert('移动失败：' + err.message);
+      }
+    }
+
+    function openCloneConvModal(cid) {
+      const conv = cachedConversations.find(c => c.conversation_id === cid);
+      if (!conv) return;
+      document.getElementById('cloneConvId').value = conv.conversation_id;
+      document.getElementById('cloneConvSource').value = `${conv.title} (${conv.conversation_id.slice(0, 8)})`;
+      document.getElementById('cloneConvTitle').value = `${conv.title} (副本)`;
+      const sel = document.getElementById('cloneTargetProject');
+      sel.innerHTML = '';
+      const outsideOpt = document.createElement('option');
+      outsideOpt.value = 'outside-of-project';
+      outsideOpt.textContent = '无项目 (默认区)';
+      sel.appendChild(outsideOpt);
+
+      cachedProjects.forEach(p => {
+        if (p.project_id === 'outside-of-project') return;
+        const opt = document.createElement('option');
+        opt.value = p.project_id;
+        opt.textContent = `${p.name} (${p.workspace_path || p.project_id.slice(0, 8)})`;
+        sel.appendChild(opt);
+      });
+      sel.value = conv.project_id || 'outside-of-project';
+      syncCloneTargetPath();
+      document.getElementById('cloneConvModal').classList.add('open');
+    }
+
+    function syncCloneTargetPath() {
+      const pid = document.getElementById('cloneTargetProject').value;
+      const proj = cachedProjects.find(p => p.project_id === pid);
+      document.getElementById('cloneTargetPath').value = (pid === 'outside-of-project') ? '' : (proj ? proj.workspace_path : '');
+    }
+
+    async function submitCloneConversation() {
+      const cid = document.getElementById('cloneConvId').value;
+      const title = document.getElementById('cloneConvTitle').value.trim();
+      const pid = document.getElementById('cloneTargetProject').value;
+      const path = document.getElementById('cloneTargetPath').value.trim();
+      const btn = document.getElementById('cloneConvSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '克隆中...';
+      try {
+        const r = await api(`/api/conversations/${cid}/clone`, {
+          method: 'POST',
+          body: JSON.stringify({
+            title: title || null,
+            target_project_id: pid,
+            target_workspace_path: path
+          })
+        });
+        closeModal('cloneConvModal');
+        await loadProjectsAndSessions();
+        alert(`副本创建成功！\n新会话：${r.title}\nID：${r.new_conversation_id}\n\n若正在运行的 Antigravity 未立即显示，切换项目或重启 Antigravity 即可看到。`);
+      } catch (err) {
+        alert('创建副本失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '确认创建副本';
+      }
+    }
+
+    async function selectConversation(cid) {
+      selectedConvId = cid;
+      renderConversationsTable();
+      const conv = cachedConversations.find(c => c.conversation_id === cid);
+      document.getElementById('metricsPanel').style.display = 'block';
+      document.getElementById('metricsTitle').textContent = conv ? conv.title : cid;
+      document.getElementById('metricsSub').textContent = cid.slice(0, 12);
+      await refreshSelectedMetrics();
+    }
+
+    function closeMetricsPanel() {
+      selectedConvId = null;
+      document.getElementById('metricsPanel').style.display = 'none';
+      renderConversationsTable();
+    }
+
+    const chartStateMap = {};
+
+    function onChartHover(event, chartId) {
+      const st = chartStateMap[chartId];
+      const wrap = document.getElementById(chartId);
+      if (!st || !wrap || !st.coords.length) return;
+      const svg = wrap.querySelector('svg');
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const svgX = ((event.clientX - rect.left) / rect.width) * st.w;
+      const clampedX = Math.max(st.padL, Math.min(st.padL + st.plotW, svgX));
+      const ratio = st.plotW > 0 ? (clampedX - st.padL) / st.plotW : 0;
+      const idx = Math.max(0, Math.min(st.coords.length - 1, Math.round(ratio * (st.coords.length - 1))));
+      const c = st.coords[idx];
+      const p = c.p;
+
+      const line = svg.querySelector('.chart-crosshair');
+      const dot = svg.querySelector('.chart-active-dot');
+      if (line) {
+        line.setAttribute('x1', c.x.toFixed(1));
+        line.setAttribute('x2', c.x.toFixed(1));
+        line.style.display = '';
+      }
+      if (dot) {
+        dot.setAttribute('cx', c.x.toFixed(1));
+        dot.setAttribute('cy', c.y.toFixed(1));
+        dot.style.display = '';
+      }
+      const dotSec = wrap.querySelector('.chart-active-dot-sec');
+      if (dotSec) {
+        if (c.y2 !== null && c.y2 !== undefined) {
+          dotSec.setAttribute('cx', c.x.toFixed(1));
+          dotSec.setAttribute('cy', c.y2.toFixed(1));
+          dotSec.style.display = '';
+        } else {
+          dotSec.style.display = 'none';
+        }
+      }
+
+      const tt = wrap.querySelector('.chart-tooltip');
+      if (!tt) return;
+
+      const valText = `${st.formatVal(p[st.valueKey])}${st.unitLabel}`;
+      let detailLines = '';
+      if (st.valueKey === 'context_tokens') {
+        detailLines = `
+          <div class="tt-val" style="color:#79c0ff">上下文: ${escapeHtml(valText)} (${Number(p.context_tokens || 0).toLocaleString()})</div>
+          <div class="tt-val" style="color:#f59e0b;font-size:12px">缓存命中率: ${p.cache_hit_rate ?? 0}%</div>
+          <div class="tt-meta">Input ${escapeHtml(fmtTokens(p.input_tokens))} · Cache ${escapeHtml(fmtTokens(p.cache_read_tokens))}</div>
+          <div class="tt-meta">输出 ${escapeHtml(fmtTokens(p.output_tokens))}${p.created_at ? ' · ' + escapeHtml(fmtTimeShort(p.created_at)) : ''}</div>
+        `;
+      } else if (st.valueKey === 'tps') {
+        detailLines = `
+          <div class="tt-val" style="color:#7ee787">TPS: ${escapeHtml(valText)}</div>
+          <div class="tt-meta">输出 ${escapeHtml(fmtTokens(p.output_tokens))}${p.duration_sec != null ? ` · 耗时 ${p.duration_sec}s` : ''}</div>
+          ${p.created_at ? `<div class="tt-meta">${escapeHtml(fmtTimeShort(p.created_at))}</div>` : ''}
+        `;
+      } else {
+        detailLines = `<div class="tt-val">${escapeHtml(valText)}</div>`;
+      }
+
+      tt.innerHTML = `
+        <div class="tt-head">Step ${escapeHtml(p.step)}${p.model ? ' · ' + escapeHtml(p.model) : ''}</div>
+        ${detailLines}
+        <div class="tt-meta" style="color:#79c0ff;margin-top:3px">点击查看当时对话 ↗</div>
+      `;
+      tt.style.display = 'block';
+
+      const px = (c.x / st.w) * rect.width;
+      const py = (c.y / st.h) * rect.height;
+      const ttW = tt.offsetWidth;
+      const ttH = tt.offsetHeight;
+      let left = px + 12;
+      if (left + ttW > wrap.clientWidth - 4) {
+        left = px - 12 - ttW;
+      }
+      left = Math.max(4, Math.min(left, Math.max(4, wrap.clientWidth - ttW - 4)));
+      let top = py - ttH / 2;
+      top = Math.max(4, Math.min(top, Math.max(4, wrap.clientHeight - ttH - 4)));
+      tt.style.left = `${left.toFixed(0)}px`;
+      tt.style.top = `${top.toFixed(0)}px`;
+    }
+
+    function onChartClick(event, chartId) {
+      const st = chartStateMap[chartId];
+      const wrap = document.getElementById(chartId);
+      if (!st || !wrap || !st.coords.length) return;
+      const svg = wrap.querySelector('svg');
+      const rect = svg.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const svgX = ((event.clientX - rect.left) / rect.width) * st.w;
+      const clampedX = Math.max(st.padL, Math.min(st.padL + st.plotW, svgX));
+      const ratio = st.plotW > 0 ? (clampedX - st.padL) / st.plotW : 0;
+      const idx = Math.max(0, Math.min(st.coords.length - 1, Math.round(ratio * (st.coords.length - 1))));
+      const p = st.coords[idx].p;
+      if (p && p.step !== undefined && p.step !== null) {
+        openContextModal('all', p.step);
+      }
+    }
+
+    function onChartLeave(chartId) {
+      const wrap = document.getElementById(chartId);
+      if (!wrap) return;
+      const line = wrap.querySelector('.chart-crosshair');
+      const dot = wrap.querySelector('.chart-active-dot');
+      const dotSec = wrap.querySelector('.chart-active-dot-sec');
+      const tt = wrap.querySelector('.chart-tooltip');
+      if (line) line.style.display = 'none';
+      if (dot) dot.style.display = 'none';
+      if (dotSec) dotSec.style.display = 'none';
+      if (tt) tt.style.display = 'none';
+    }
+
+    function buildSvgLineChart(points, valueKey, color, unitLabel, formatVal, chartId, checkpoints = [], secondary = null) {
+      const valid = points.filter(p => p[valueKey] !== null && p[valueKey] !== undefined);
+      if (valid.length < 2) {
+        delete chartStateMap[chartId];
+        return '<div class="empty-tip" style="padding:26px 0">数据点不足（至少需要 2 步有效响应）</div>';
+      }
+      const hasSec = Boolean(secondary && valid.some(p => p[secondary.key] !== null && p[secondary.key] !== undefined));
+      const w = 860, h = 195, padL = 48, padR = hasSec ? 42 : 16, padT = 18, padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const vals = valid.map(p => Number(p[valueKey]));
+      const maxVal = Math.max(...vals, 1);
+      const minVal = Math.min(...vals, 0);
+      const span = Math.max(maxVal - minVal, 1);
+
+      const secMin = hasSec ? (secondary.min ?? 0) : 0;
+      const secMax = hasSec ? (secondary.max ?? 100) : 100;
+      const secSpan = Math.max(secMax - secMin, 1);
+
+      const coords = valid.map((p, i) => {
+        const x = padL + (i / (valid.length - 1)) * plotW;
+        const y = padT + plotH - ((Number(p[valueKey]) - minVal) / span) * plotH;
+        let y2 = null;
+        if (hasSec && p[secondary.key] !== null && p[secondary.key] !== undefined) {
+          const sv = Math.min(secMax, Math.max(secMin, Number(p[secondary.key])));
+          y2 = padT + plotH - ((sv - secMin) / secSpan) * plotH;
+        }
+        return { x, y, y2, p };
+      });
+      chartStateMap[chartId] = { w, h, padL, padR, padT, padB, plotW, plotH, coords, valueKey, color, unitLabel, formatVal, secondary };
+
+      const polyPts = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+      const areaPts = `${padL},${padT + plotH} ${polyPts} ${(padL + plotW).toFixed(1)},${padT + plotH}`;
+
+      let secPolyline = '';
+      if (hasSec) {
+        const secPts = coords.filter(c => c.y2 !== null).map(c => `${c.x.toFixed(1)},${c.y2.toFixed(1)}`).join(' ');
+        if (secPts) {
+          secPolyline = `<polyline fill="none" stroke="${secondary.color}" stroke-width="1.6" stroke-opacity="0.9" points="${secPts}" style="pointer-events:none" />`;
+        }
+      }
+
+      const yTicks = [0, 0.5, 1].map(ratio => {
+        const v = minVal + span * ratio;
+        const y = padT + plotH - ratio * plotH;
+        const rightTick = hasSec
+          ? `<text x="${w - padR + 5}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="10" fill="${secondary.color}">${escapeHtml(secondary.formatVal(secMin + secSpan * ratio))}</text>`
+          : '';
+        return `
+          <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#e1e4e8" stroke-dasharray="3 3" />
+          <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#6e7781">${escapeHtml(formatVal(v))}</text>
+          ${rightTick}
+        `;
+      }).join('');
+
+      const firstStep = valid[0].step;
+      const lastStep = valid[valid.length - 1].step;
+
+      const cpMarkers = (checkpoints || []).map(cp => {
+        if (cp.step < firstStep || cp.step > lastStep) return '';
+        let nearestIdx = 0;
+        for (let i = 0; i < valid.length; i++) {
+          if (valid[i].step >= cp.step) { nearestIdx = i; break; }
+          nearestIdx = i;
+        }
+        const cx = padL + (nearestIdx / (valid.length - 1)) * plotW;
+        return `
+          <g style="cursor:pointer" onclick="openContextModal('checkpoint', ${cp.step})">
+            <line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${padT + plotH}" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="4 2" />
+            <polygon points="${cx.toFixed(1)},${padT - 5} ${(cx + 4.5).toFixed(1)},${padT} ${cx.toFixed(1)},${padT + 5} ${(cx - 4.5).toFixed(1)},${padT}" fill="#cf222e">
+              <title>压缩检查点 Step ${cp.step} (点击查看/编辑摘要)</title>
+            </polygon>
+            <text x="${(cx + 5).toFixed(1)}" y="${padT + 9}" font-size="9.5" fill="#cf222e" font-weight="600">CP#${cp.step}</text>
+          </g>
+        `;
+      }).join('');
+
+      const dots = coords.length <= 60
+        ? coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.1" fill="${color}" style="pointer-events:none"></circle>`).join('')
+        : '';
+
+      return `
+        <div class="chart-wrap" id="${chartId}">
+          <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;cursor:pointer"
+               onmousemove="onChartHover(event, '${chartId}')"
+               onclick="onChartClick(event, '${chartId}')"
+               onmouseleave="onChartLeave('${chartId}')">
+            <rect x="0" y="0" width="${w}" height="${h}" fill="transparent" />
+            ${yTicks}
+            <polygon points="${areaPts}" fill="${color}" fill-opacity="0.10" style="pointer-events:none" />
+            <polyline fill="none" stroke="${color}" stroke-width="2" points="${polyPts}" style="pointer-events:none" />
+            ${secPolyline}
+            ${cpMarkers}
+            ${dots}
+            <line class="chart-crosshair" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#8c959f" stroke-width="1" stroke-dasharray="3 2" style="display:none;pointer-events:none" />
+            <circle class="chart-active-dot" cx="0" cy="0" r="4.5" fill="#ffffff" stroke="${color}" stroke-width="2.2" style="display:none;pointer-events:none" />
+            ${hasSec ? `<circle class="chart-active-dot-sec" cx="0" cy="0" r="3.8" fill="#ffffff" stroke="${secondary.color}" stroke-width="2" style="display:none;pointer-events:none" />` : ''}
+            <text x="${padL}" y="${h - 4}" font-size="10" fill="#6e7781" style="pointer-events:none">Step ${firstStep}</text>
+            <text x="${w - padR}" y="${h - 4}" text-anchor="end" font-size="10" fill="#6e7781" style="pointer-events:none">Step ${lastStep}</text>
+          </svg>
+          <div class="chart-tooltip"></div>
+        </div>
+      `;
+    }
+
+    async function refreshSelectedMetrics() {
+      if (!selectedConvId) return;
+      const body = document.getElementById('metricsBody');
+      const rangeSel = document.getElementById('metricsRangeSelect');
+      const limitVal = rangeSel ? rangeSel.value : '200';
+      const rangeLabel = limitVal === '0' ? '全部' : '最近';
+      try {
+        const m = await api(`/api/conversations/${selectedConvId}/metrics?limit=${encodeURIComponent(limitVal)}`);
+        if (!m.has_transcript) {
+          body.innerHTML = '<div class="empty-tip">该会话暂无 transcript.jsonl 日志文件</div>';
+          return;
+        }
+        const s = m.summary || {};
+        const series = m.series || [];
+        const checkpoints = m.checkpoints || [];
+        const ctxChart = buildSvgLineChart(
+          series,
+          'context_tokens',
+          '#007acc',
+          ' tokens',
+          fmtTokens,
+          'chartContextTokens',
+          checkpoints,
+          { key: 'cache_hit_rate', color: '#d97706', label: '缓存命中率', min: 0, max: 100, formatVal: v => `${Math.round(v)}%` }
+        );
+        const tpsChart = buildSvgLineChart(series, 'tps', '#1a7f37', ' tok/s', v => v.toFixed(1), 'chartStepTps');
+        const modelTags = (s.models || []).map(md =>
+          `<span class="badge">${escapeHtml(md.model)} · ${md.steps}步 · 输出${fmtTokens(md.output_tokens)}${md.avg_tps ? ` · ${md.avg_tps} tok/s` : ''}</span>`
+        ).join(' ');
+        const cpTags = checkpoints.map(cp =>
+          `<button class="secondary btn-sm" style="border-color:#f3c1c4;color:var(--red)" onclick="openContextModal('checkpoint', ${cp.step})" title="点击查看或编辑该压缩检查点摘要">压缩点 Step ${cp.step} (${fmtTokens(cp.input_tokens)} → ${fmtTokens(cp.output_tokens)})</button>`
+        ).join(' ');
+
+        body.innerHTML = `
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">当前上下文长度</div>
+              <div class="kpi-value">${fmtTokens(s.current_context_tokens)}</div>
+              <div class="kpi-sub">峰值 ${fmtTokens(s.peak_context_tokens)} · 压缩 ${checkpoints.length} 次</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">平均缓存命中率</div>
+              <div class="kpi-value">${s.avg_cache_hit_rate ?? 0}%</div>
+              <div class="kpi-sub">缓存读 ${fmtTokens(s.total_cache_read_tokens)}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">平均步骤 TPS</div>
+              <div class="kpi-value">${s.avg_tps ?? '--'}</div>
+              <div class="kpi-sub">最近一步 ${s.latest_tps ?? '--'} tok/s</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">累计输出 / 响应步</div>
+              <div class="kpi-value">${fmtTokens(s.total_output_tokens)}</div>
+              <div class="kpi-sub">共 ${s.planner_steps || 0} 次模型响应</div>
+            </div>
+          </div>
+          ${modelTags ? `<div class="row" style="gap:6px">${modelTags}</div>` : ''}
+          ${cpTags ? `<div class="row" style="gap:6px"><span style="font-size:12px;color:var(--text-secondary)">压缩检查点：</span>${cpTags}</div>` : ''}
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>上下文总长度 & 缓存命中率</span>
+                <span style="display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:400;color:var(--text-muted)">
+                  <span style="color:#007acc">● 上下文</span>
+                  <span style="color:#d97706">● 缓存命中率</span>
+                  <span style="color:#cf222e">┆ 压缩点</span>
+                  <span>${rangeLabel} ${series.length} 步</span>
+                </span>
+              </div>
+              ${ctxChart}
+            </div>
+            <div class="chart-box">
+              <div class="chart-title">
+                <span>步骤输出吞吐 TPS (tok/s)</span>
+                <span style="color:var(--text-muted);font-weight:400">基于步间耗时估算</span>
+              </div>
+              ${tpsChart}
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<div class="empty-tip" style="color:var(--red)">加载指标失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // ==================== Context Viewer & Editor ====================
+    let cachedContextData = null;
+
+    async function openContextModal(defaultFilter = 'active', focusStep = null) {
+      if (!selectedConvId) return;
+      document.getElementById('ctxFilter').value = defaultFilter;
+      document.getElementById('ctxSearch').value = '';
+      document.getElementById('ctxModalBody').innerHTML = '<div class="empty-tip">正在加载会话上下文...</div>';
+      document.getElementById('contextModal').classList.add('open');
+      try {
+        cachedContextData = await api(`/api/conversations/${selectedConvId}/context`);
+        const conv = cachedConversations.find(c => c.conversation_id === selectedConvId);
+        document.getElementById('ctxModalTitle').textContent = `上下文管理 · ${conv ? conv.title : selectedConvId.slice(0, 12)}`;
+        const cpHint = cachedContextData.last_checkpoint_step !== null
+          ? `最近压缩点 Step ${cachedContextData.last_checkpoint_step}`
+          : '无压缩点';
+        const runHint = cachedContextData.is_running ? ' · 运行中(只读)' : ' · 空闲(可编辑)';
+        document.getElementById('ctxModalMeta').textContent = `共 ${cachedContextData.total_items} 条 · ${cpHint}${runHint}`;
+        renderContextItems(focusStep);
+      } catch (err) {
+        document.getElementById('ctxModalBody').innerHTML = `<div class="empty-tip" style="color:var(--red)">加载失败：${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderContextItems(focusStep = null) {
+      const box = document.getElementById('ctxModalBody');
+      if (!cachedContextData) return;
+      const filter = document.getElementById('ctxFilter').value;
+      const kw = (document.getElementById('ctxSearch').value || '').trim().toLowerCase();
+      const items = (cachedContextData.items || []).filter(it => {
+        if (filter === 'active' && !it.in_active_window) return false;
+        if (filter === 'checkpoint' && it.kind !== 'CHECKPOINT') return false;
+        if (filter === 'user' && it.kind !== 'USER_INPUT') return false;
+        if (filter === 'assistant' && it.kind !== 'PLANNER_RESPONSE') return false;
+        if (kw && !it.text.toLowerCase().includes(kw) && !String(it.step).includes(kw)) return false;
+        return true;
+      });
+
+      if (!items.length) {
+        box.innerHTML = '<div class="empty-tip">当前筛选条件下没有上下文条目</div>';
+        return;
+      }
+
+      box.innerHTML = items.map(it => {
+        let badge = '<span class="badge">步骤</span>';
+        if (it.kind === 'CHECKPOINT') badge = '<span class="badge err">CHECKPOINT 压缩摘要</span>';
+        else if (it.kind === 'USER_INPUT') badge = '<span class="badge prio">用户输入</span>';
+        else if (it.kind === 'PLANNER_RESPONSE') badge = '<span class="badge ok">助手回复</span>';
+        const activeTag = it.in_active_window ? '<span class="badge">生效中</span>' : '<span class="badge warn">已压缩归档</span>';
+        const borderStyle = it.kind === 'CHECKPOINT' ? 'border-left:3px solid var(--red);' : '';
+        return `
+          <div id="ctx-step-${it.step}" class="form-panel" style="padding:10px 12px;gap:8px;${borderStyle}">
+            <div class="row" style="justify-content:space-between">
+              <div class="row" style="gap:6px">
+                <code>Step ${it.step}</code>
+                ${badge}
+                ${activeTag}
+                <span style="font-size:11.5px;color:var(--text-muted)">${it.char_count} 字符</span>
+              </div>
+              <button class="secondary btn-sm" ${it.editable ? '' : 'disabled title="运行中的会话不可编辑"'} onclick="openContextStepEdit(${it.step})">编辑</button>
+            </div>
+            <pre style="margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:12px;max-height:220px;overflow-y:auto;background:#ffffff;border:1px solid var(--border);border-radius:4px;padding:8px">${escapeHtml(it.text)}</pre>
+          </div>
+        `;
+      }).join('');
+
+      if (focusStep !== null) {
+        let targetStep = focusStep;
+        let target = document.getElementById(`ctx-step-${targetStep}`);
+        if (!target && items.length) {
+          let best = items[0];
+          for (const it of items) {
+            if (it.step <= focusStep) best = it;
+            else break;
+          }
+          targetStep = best.step;
+          target = document.getElementById(`ctx-step-${targetStep}`);
+        }
+        if (target) {
+          target.style.outline = '2px solid var(--accent)';
+          target.style.boxShadow = '0 0 0 4px rgba(0, 122, 204, 0.14)';
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+
+    function openContextStepEdit(stepIdx) {
+      if (!cachedContextData) return;
+      const item = (cachedContextData.items || []).find(x => x.step === stepIdx);
+      if (!item) return;
+      document.getElementById('ctxEditTitle').textContent = `编辑 Step ${item.step} (${item.kind})`;
+      document.getElementById('ctxEditStepIdx').value = String(item.step);
+      document.getElementById('ctxEditTextarea').value = item.text;
+      document.getElementById('contextStepEditModal').classList.add('open');
+    }
+
+    async function saveContextStepEdit() {
+      const stepIdx = Number(document.getElementById('ctxEditStepIdx').value);
+      const newText = document.getElementById('ctxEditTextarea').value;
+      const btn = document.getElementById('ctxEditSaveBtn');
+      btn.disabled = true;
+      btn.textContent = '保存中...';
+      try {
+        await api(`/api/conversations/${selectedConvId}/context/${stepIdx}`, {
+          method: 'POST',
+          body: JSON.stringify({ text: newText })
+        });
+        closeModal('contextStepEditModal');
+        await openContextModal(document.getElementById('ctxFilter').value, stepIdx);
+        await refreshSelectedMetrics();
+      } catch (err) {
+        alert('保存失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存修改';
+      }
+    }
+
+    // ==================== Skill & MCP Management ====================
+    let cachedSkills = [];
+    let cachedSkillProjects = [];
+    let cachedMcpServers = [];
+    let mcpHealthMap = {};
+
+    function fillSkillTargetSelect(selectId) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      const gOpt = document.createElement('option');
+      gOpt.value = JSON.stringify({ scope: 'global', workspace_path: '' });
+      gOpt.textContent = '全局 (~/.gemini/config/skills)';
+      sel.appendChild(gOpt);
+      cachedSkillProjects.forEach(p => {
+        if (!p.workspace_path || !p.path_exists) return;
+        const opt = document.createElement('option');
+        opt.value = JSON.stringify({ scope: 'project', workspace_path: p.workspace_path });
+        opt.textContent = `项目：${p.name} (${p.workspace_path})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function loadSkills() {
+      const data = await api('/api/skills');
+      cachedSkills = data.skills || [];
+      cachedSkillProjects = data.projects || [];
+      document.getElementById('tabSkillsBadge').textContent = String(cachedSkills.filter(s => s.enabled).length);
+      renderSkillsTable();
+    }
+
+    function renderSkillsTable() {
+      const scopeFilter = document.getElementById('skillScopeFilter').value;
+      const kw = (document.getElementById('skillSearch').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('skillsBody');
+      tbody.innerHTML = '';
+
+      const list = cachedSkills.filter(s => {
+        if (scopeFilter !== 'all' && s.scope !== scopeFilter) return false;
+        if (kw) {
+          const hay = `${s.name} ${s.folder_name} ${s.description} ${s.project_name} ${s.workspace_path}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-tip">暂无匹配的 Skill</td></tr>';
+        return;
+      }
+
+      list.forEach((s, idx) => {
+        const tr = document.createElement('tr');
+        if (!s.enabled) tr.className = 'task-disabled';
+        const scopeBadge = s.scope === 'global'
+          ? '<span class="badge prio">全局</span>'
+          : `<span class="badge" title="${escapeHtml(s.workspace_path)}">项目: ${escapeHtml(s.project_name)}</span>`;
+        const skillIdx = cachedSkills.indexOf(s);
+        tr.innerHTML = `
+          <td>
+            <label class="switch" title="${s.enabled ? '已启用，点击停用' : '已停用，点击恢复'}">
+              <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="onToggleSkill(${skillIdx}, this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </td>
+          <td>
+            <div style="font-weight:600">${escapeHtml(s.name)}</div>
+            <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">${escapeHtml(s.folder_name)}</div>
+          </td>
+          <td>${scopeBadge}</td>
+          <td style="font-size:12px;color:var(--text-secondary)">${escapeHtml(s.description || '无描述')}</td>
+          <td style="font-family:var(--mono)">${s.file_count}</td>
+          <td>
+            <div class="row" style="gap:5px;flex-wrap:nowrap">
+              <button class="secondary btn-sm" onclick="openSkillEdit(${skillIdx})">编辑</button>
+              <button class="secondary btn-sm" onclick="openSkillAssign(${skillIdx})">分配</button>
+              <button class="danger btn-sm" onclick="onDeleteSkill(${skillIdx})">删除</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function onToggleSkill(idx, enable) {
+      const s = cachedSkills[idx];
+      if (!s) return;
+      try {
+        await api('/api/skills/toggle', {
+          method: 'POST',
+          body: JSON.stringify({
+            folder_name: s.folder_name,
+            scope: s.scope,
+            enable,
+            workspace_path: s.workspace_path || null
+          })
+        });
+        await loadSkills();
+      } catch (err) {
+        alert('切换失败：' + err.message);
+        await loadSkills();
+      }
+    }
+
+    async function openSkillEdit(idx) {
+      const s = cachedSkills[idx];
+      if (!s) return;
+      try {
+        const res = await api('/api/skills/content?path=' + encodeURIComponent(s.skill_md_path));
+        document.getElementById('skillEditTitle').textContent = `编辑 SKILL.md · ${s.name}`;
+        document.getElementById('skillEditPath').value = res.path;
+        document.getElementById('skillEditContent').value = res.content;
+        document.getElementById('skillEditModal').classList.add('open');
+      } catch (err) {
+        alert('读取失败：' + err.message);
+      }
+    }
+
+    async function saveSkillMd() {
+      const path = document.getElementById('skillEditPath').value;
+      const content = document.getElementById('skillEditContent').value;
+      try {
+        await api('/api/skills/content', {
+          method: 'POST',
+          body: JSON.stringify({ path, content })
+        });
+        closeModal('skillEditModal');
+        await loadSkills();
+      } catch (err) {
+        alert('保存失败：' + err.message);
+      }
+    }
+
+    function openSkillAssign(idx) {
+      const s = cachedSkills[idx];
+      if (!s) return;
+      document.getElementById('skillAssignSrc').value = s.path;
+      document.getElementById('skillAssignName').value = `${s.name} (${s.path})`;
+      document.getElementById('skillAssignOverwrite').checked = false;
+      fillSkillTargetSelect('skillAssignTarget');
+      document.getElementById('skillAssignModal').classList.add('open');
+    }
+
+    async function submitAssignSkill() {
+      const src = document.getElementById('skillAssignSrc').value;
+      const target = JSON.parse(document.getElementById('skillAssignTarget').value);
+      const overwrite = document.getElementById('skillAssignOverwrite').checked;
+      try {
+        const r = await api('/api/skills/assign', {
+          method: 'POST',
+          body: JSON.stringify({
+            source_path: src,
+            target_scope: target.scope,
+            target_workspace_path: target.workspace_path || null,
+            overwrite
+          })
+        });
+        closeModal('skillAssignModal');
+        await loadSkills();
+        alert(`已复制到：${r.target_path}`);
+      } catch (err) {
+        alert('分配失败：' + err.message);
+      }
+    }
+
+    function openSkillCreateModal() {
+      document.getElementById('newSkillName').value = '';
+      document.getElementById('newSkillDesc').value = '';
+      document.getElementById('newSkillBody').value = '';
+      fillSkillTargetSelect('newSkillTarget');
+      document.getElementById('skillCreateModal').classList.add('open');
+    }
+
+    async function submitCreateSkill() {
+      const name = document.getElementById('newSkillName').value.trim();
+      const description = document.getElementById('newSkillDesc').value.trim();
+      const body = document.getElementById('newSkillBody').value;
+      const target = JSON.parse(document.getElementById('newSkillTarget').value);
+      if (!name) return alert('请填写 Skill 名称');
+      try {
+        await api('/api/skills/create', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            description,
+            body,
+            target_scope: target.scope,
+            target_workspace_path: target.workspace_path || null
+          })
+        });
+        closeModal('skillCreateModal');
+        await loadSkills();
+      } catch (err) {
+        alert('创建失败：' + err.message);
+      }
+    }
+
+    function openSkillImportModal() {
+      document.getElementById('importSkillDir').value = '';
+      document.getElementById('importSkillOverwrite').checked = false;
+      fillSkillTargetSelect('importSkillTarget');
+      document.getElementById('skillImportModal').classList.add('open');
+    }
+
+    async function submitImportSkill() {
+      const local_dir = document.getElementById('importSkillDir').value.trim();
+      const target = JSON.parse(document.getElementById('importSkillTarget').value);
+      const overwrite = document.getElementById('importSkillOverwrite').checked;
+      if (!local_dir) return alert('请填写本地 Skill 目录路径');
+      try {
+        await api('/api/skills/import-local', {
+          method: 'POST',
+          body: JSON.stringify({
+            local_dir,
+            target_scope: target.scope,
+            target_workspace_path: target.workspace_path || null,
+            overwrite
+          })
+        });
+        closeModal('skillImportModal');
+        await loadSkills();
+      } catch (err) {
+        alert('导入失败：' + err.message);
+      }
+    }
+
+    async function onDeleteSkill(idx) {
+      const s = cachedSkills[idx];
+      if (!s) return;
+      if (!confirm(`确定永久删除 Skill "${s.name}"？\n路径：${s.path}\n（此操作不可撤销）`)) return;
+      try {
+        await api('/api/skills/delete', {
+          method: 'POST',
+          body: JSON.stringify({
+            folder_name: s.folder_name,
+            scope: s.scope,
+            enabled: s.enabled,
+            workspace_path: s.workspace_path || null
+          })
+        });
+        await loadSkills();
+      } catch (err) {
+        alert('删除失败：' + err.message);
+      }
+    }
+
+    function syncMcpTransportFields() {
+      const t = document.getElementById('mcpTransport').value;
+      const isHttp = t === 'http';
+      document.getElementById('mcpCommandWrap').style.display = isHttp ? 'none' : 'flex';
+      document.getElementById('mcpStdioExtra').style.display = isHttp ? 'none' : 'grid';
+      document.getElementById('mcpUrlWrap').style.display = isHttp ? 'flex' : 'none';
+    }
+
+    function resetMcpForm() {
+      document.getElementById('mcpName').value = '';
+      document.getElementById('mcpName').readOnly = false;
+      document.getElementById('mcpTransport').value = 'stdio';
+      document.getElementById('mcpCommand').value = '';
+      document.getElementById('mcpUrl').value = '';
+      document.getElementById('mcpArgs').value = '';
+      document.getElementById('mcpEnv').value = '';
+      document.getElementById('mcpSaveBtn').textContent = '保存 MCP';
+      document.getElementById('mcpResetBtn').style.display = 'none';
+      document.getElementById('mcpFormPanel').classList.remove('editing');
+      syncMcpTransportFields();
+    }
+
+    function editMcpServer(name) {
+      const s = cachedMcpServers.find(item => item.name === name);
+      if (!s) return;
+      const conf = s.config || {};
+      document.getElementById('mcpName').value = s.name;
+      document.getElementById('mcpName').readOnly = true;
+      document.getElementById('mcpTransport').value = s.transport;
+      document.getElementById('mcpCommand').value = conf.command || '';
+      document.getElementById('mcpUrl').value = conf.url || conf.serverUrl || '';
+      document.getElementById('mcpArgs').value = Array.isArray(conf.args) ? conf.args.join('\n') : '';
+      const envObj = conf.env || {};
+      document.getElementById('mcpEnv').value = Object.entries(envObj).map(([k, v]) => `${k}=${v}`).join('\n');
+      document.getElementById('mcpSaveBtn').textContent = '更新 MCP';
+      document.getElementById('mcpResetBtn').style.display = 'inline-flex';
+      document.getElementById('mcpFormPanel').classList.add('editing');
+      syncMcpTransportFields();
+      document.getElementById('mcpFormPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function buildMcpConfigFromForm() {
+      const transport = document.getElementById('mcpTransport').value;
+      if (transport === 'http') {
+        const url = document.getElementById('mcpUrl').value.trim();
+        if (!url) throw new Error('请填写服务端点 URL');
+        return { url };
+      }
+      const command = document.getElementById('mcpCommand').value.trim();
+      if (!command) throw new Error('请填写执行命令 command');
+      const config = { command };
+      const args = document.getElementById('mcpArgs').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (args.length) config.args = args;
+      const envLines = document.getElementById('mcpEnv').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (envLines.length) {
+        const env = {};
+        envLines.forEach(line => {
+          const pos = line.indexOf('=');
+          if (pos > 0) env[line.slice(0, pos).trim()] = line.slice(pos + 1).trim();
+        });
+        if (Object.keys(env).length) config.env = env;
+      }
+      return config;
+    }
+
+    function fmtMcpTestSummary(r) {
+      if (!r) return '';
+      if (!r.ok) return `连接失败 (${r.latency_ms ?? 0}ms): ${r.error || '未知错误'}`;
+      const info = r.server_info || {};
+      const srv = info.name ? `${info.name}${info.version ? ' v' + info.version : ''}` : 'MCP';
+      const toolsStr = (r.tools_count !== null && r.tools_count !== undefined)
+        ? ` · ${r.tools_count} 个工具${(r.tools_sample && r.tools_sample.length) ? ' [' + r.tools_sample.join(', ') + ']' : ''}`
+        : '';
+      return `连接成功 (${r.latency_ms}ms) · ${srv}${toolsStr}`;
+    }
+
+    async function testMcpFromForm(btn) {
+      let config;
+      try {
+        config = buildMcpConfigFromForm();
+      } catch (err) {
+        return alert(err.message);
+      }
+      const outEl = document.getElementById('mcpFormTestResult');
+      btn.disabled = true;
+      btn.textContent = '测试中...';
+      outEl.className = 'test-output show';
+      outEl.textContent = '正在执行 MCP 协议握手 (initialize + tools/list)...';
+      try {
+        const r = await api('/api/mcp/test', {
+          method: 'POST',
+          body: JSON.stringify({ config })
+        });
+        outEl.className = 'test-output show ' + (r.ok ? 'ok' : 'err');
+        outEl.textContent = fmtMcpTestSummary(r);
+      } catch (err) {
+        outEl.className = 'test-output show err';
+        outEl.textContent = '测试请求失败: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '测试连通性';
+      }
+    }
+
+    async function testMcpServerByName(name, btn) {
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '测活中...';
+      }
+      mcpHealthMap[name] = { testing: true };
+      renderMcpTable();
+      try {
+        const r = await api(`/api/mcp/${encodeURIComponent(name)}/test`, { method: 'POST' });
+        mcpHealthMap[name] = r;
+      } catch (err) {
+        mcpHealthMap[name] = { ok: false, latency_ms: 0, error: err.message };
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '测试';
+        }
+        renderMcpTable();
+      }
+    }
+
+    async function testAllMcpServers(btn) {
+      if (!cachedMcpServers.length) return;
+      btn.disabled = true;
+      btn.textContent = '测活中...';
+      try {
+        await Promise.all(cachedMcpServers.map(s => testMcpServerByName(s.name, null)));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '全部测活';
+      }
+    }
+
+    async function saveMcpFromForm() {
+      const name = document.getElementById('mcpName').value.trim();
+      if (!name) return alert('请填写服务器名称');
+      let config;
+      try {
+        config = buildMcpConfigFromForm();
+      } catch (err) {
+        return alert(err.message);
+      }
+      const existing = cachedMcpServers.find(item => item.name === name);
+      const enabled = existing ? existing.enabled : true;
+      try {
+        await api('/api/mcp/upsert', {
+          method: 'POST',
+          body: JSON.stringify({ name, config, enabled })
+        });
+        resetMcpForm();
+        await loadMcpServers();
+      } catch (err) {
+        alert('保存失败：' + err.message);
+      }
+    }
+
+    async function importMcpJson() {
+      const raw_json = document.getElementById('mcpJsonSnippet').value.trim();
+      if (!raw_json) return alert('请先粘贴 JSON 配置片段');
+      try {
+        const r = await api('/api/mcp/import-json', {
+          method: 'POST',
+          body: JSON.stringify({ raw_json })
+        });
+        document.getElementById('mcpJsonSnippet').value = '';
+        await loadMcpServers();
+        alert(`成功导入 ${r.imported.length} 个 MCP：${r.imported.join(', ')}`);
+      } catch (err) {
+        alert('导入失败：' + err.message);
+      }
+    }
+
+    async function toggleMcpServer(name, enabled) {
+      try {
+        await api(`/api/mcp/${encodeURIComponent(name)}/toggle`, {
+          method: 'POST',
+          body: JSON.stringify({ enabled })
+        });
+        await loadMcpServers();
+      } catch (err) {
+        alert('切换失败：' + err.message);
+        await loadMcpServers();
+      }
+    }
+
+    async function deleteMcpServer(name) {
+      if (!confirm(`确定删除 MCP 服务器 "${name}"？`)) return;
+      try {
+        await api(`/api/mcp/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        await loadMcpServers();
+      } catch (err) {
+        alert('删除失败：' + err.message);
+      }
+    }
+
+    function renderMcpTable() {
+      const tbody = document.getElementById('mcpBody');
+      tbody.innerHTML = '';
+      if (!cachedMcpServers.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-tip">暂无 MCP 服务器配置，可在上方表单添加或粘贴 JSON 导入</td></tr>';
+        return;
+      }
+      cachedMcpServers.forEach(s => {
+        const conf = s.config || {};
+        const detail = s.transport === 'http'
+          ? (conf.url || conf.serverUrl || '')
+          : `${conf.command || ''} ${(conf.args || []).join(' ')}`.trim();
+        const h = mcpHealthMap[s.name];
+        let healthCell = '<span class="badge">未测试</span>';
+        if (h) {
+          if (h.testing) {
+            healthCell = '<span class="badge warn">测活中...</span>';
+          } else if (h.ok) {
+            const toolsPart = (h.tools_count !== null && h.tools_count !== undefined) ? ` · ${h.tools_count}工具` : '';
+            healthCell = `<span class="badge ok" title="${escapeHtml(fmtMcpTestSummary(h))}">正常 · ${h.latency_ms}ms${toolsPart}</span>`;
+          } else {
+            healthCell = `<span class="badge err" title="${escapeHtml(h.error || '连接失败')}">失败: ${escapeHtml((h.error || '').slice(0, 22))}</span>`;
+          }
+        }
+        const tr = document.createElement('tr');
+        if (!s.enabled) tr.className = 'task-disabled';
+        tr.innerHTML = `
+          <td>
+            <label class="switch" title="${s.enabled ? '已启用，点击停用' : '已停用，点击启用'}">
+              <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="toggleMcpServer('${escapeHtml(s.name)}', this.checked)" />
+              <span class="slider"></span>
+            </label>
+          </td>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td><span class="badge ${s.transport === 'http' ? 'prio' : ''}">${s.transport.toUpperCase()}</span></td>
+          <td><code>${escapeHtml(detail)}</code></td>
+          <td>${healthCell}</td>
+          <td>
+            <div class="row" style="gap:5px;flex-wrap:nowrap">
+              <button class="secondary btn-sm" onclick="testMcpServerByName('${escapeHtml(s.name)}', this)">测试</button>
+              <button class="secondary btn-sm" onclick="editMcpServer('${escapeHtml(s.name)}')">编辑</button>
+              <button class="danger btn-sm" onclick="deleteMcpServer('${escapeHtml(s.name)}')">删除</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadMcpServers() {
+      const data = await api('/api/mcp');
+      cachedMcpServers = data.servers || [];
+      document.getElementById('mcpConfigPathTip').textContent = data.config_path || '';
+      document.getElementById('tabMcpBadge').textContent = String(cachedMcpServers.filter(s => s.enabled).length);
+      renderMcpTable();
+    }
+
+    // Initial lightweight loads + 5s live polling when a conversation metrics panel is open
+    loadAntigravityStatus().catch(() => {});
+    loadProjectsAndSessions().catch(() => {});
+    loadSkills().catch(() => {});
+    loadMcpServers().catch(() => {});
+    setInterval(() => {
+      if (activeTab === 'projects' && selectedConvId) {
+        refreshSelectedMetrics();
+      }
+    }, 5000);
+  </script>
+</body>
+</html>

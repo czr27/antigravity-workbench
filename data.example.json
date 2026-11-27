@@ -1,0 +1,14 @@
+{
+  "interval_minutes": 5,
+  "trigger_cooldown_seconds": 0,
+  "cooldown_scope": "global",
+  "last_global_trigger_at": null,
+  "project_names": {},
+  "pinned_projects": [],
+  "hidden_project_convs": {},
+  "disabled_mcp_servers": {},
+  "quota_history": {},
+  "accounts": [],
+  "tasks": [],
+  "logs": []
+}

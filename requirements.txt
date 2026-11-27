@@ -1,0 +1,4 @@
+fastapi>=0.95.0,<0.110.0
+uvicorn>=0.20.0
+httpx>=0.24.0
+cryptography>=38.0.0
