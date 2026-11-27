@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from i18n import tr
 from oauth_client import create_async_client
 
 GEMINI_CONFIG_DIR = Path.home() / ".gemini" / "config"
@@ -25,7 +26,12 @@ _SAFE_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$")
 def _validate_skill_name(name: str) -> str:
     n = (name or "").strip()
     if not _SAFE_NAME_RE.match(n):
-        raise ValueError("Skill 名称仅支持字母、数字、连字符、下划线和点，且长度 1~81")
+        raise ValueError(
+            tr(
+                "Skill 名称仅支持字母、数字、连字符、下划线和点，且长度 1~81",
+                "Skill name may only contain letters, digits, hyphens, underscores, and dots (length 1-81)",
+            )
+        )
     return n
 
 
@@ -94,7 +100,12 @@ def _scan_skills_in_dir(
                 "scope": scope,  # "global" or "project"
                 "enabled": enabled,
                 "project_id": project_id,
-                "project_name": project_name or ("全局 (~/.gemini/config)" if scope == "global" else ""),
+                "project_name": project_name
+                or (
+                    tr("全局 (~/.gemini/config)", "Global (~/.gemini/config)")
+                    if scope == "global"
+                    else ""
+                ),
                 "workspace_path": workspace_path or "",
                 "path": str(entry),
                 "skill_md_path": str(skill_md),
@@ -114,7 +125,9 @@ def _resolve_skill_dirs(
     if scope == "global":
         return global_skills_dir, global_disabled_dir
     if not workspace_path or not workspace_path.strip():
-        raise ValueError("项目级操作需要提供有效的项目路径")
+        raise ValueError(
+            tr("项目级操作需要提供有效的项目路径", "Project-scoped operation requires a valid workspace path")
+        )
     ws = Path(workspace_path.strip())
     return ws / ".agents" / "skills", ws / ".agents" / ".disabled_skills"
 
@@ -163,7 +176,7 @@ def read_skill_content(skill_path: str) -> Dict[str, Any]:
     p = Path(skill_path)
     skill_md = p / "SKILL.md" if p.is_dir() else p
     if not skill_md.is_file():
-        raise FileNotFoundError(f"找不到 SKILL.md: {skill_md}")
+        raise FileNotFoundError(tr(f"找不到 SKILL.md: {skill_md}", f"SKILL.md not found: {skill_md}"))
     content = skill_md.read_text(encoding="utf-8", errors="replace")
     return {"path": str(skill_md), "content": content}
 
@@ -172,7 +185,9 @@ def save_skill_content(skill_path: str, content: str) -> Dict[str, Any]:
     p = Path(skill_path)
     skill_md = p / "SKILL.md" if p.is_dir() else p
     if skill_md.name != "SKILL.md" or not skill_md.is_file():
-        raise ValueError("只能编辑已存在的 SKILL.md 文件")
+        raise ValueError(
+            tr("只能编辑已存在的 SKILL.md 文件", "Only existing SKILL.md files can be edited")
+        )
     skill_md.write_text(content, encoding="utf-8")
     return {"ok": True, "path": str(skill_md)}
 
@@ -192,9 +207,13 @@ def toggle_skill(
     src = (disabled_dir if enable else active_dir) / fname
     dst = (active_dir if enable else disabled_dir) / fname
     if not src.is_dir():
-        raise FileNotFoundError(f"找不到源 Skill 目录: {src}")
+        raise FileNotFoundError(
+            tr(f"找不到源 Skill 目录: {src}", f"Source Skill directory not found: {src}")
+        )
     if dst.exists():
-        raise ValueError(f"目标目录已存在同名 Skill: {dst}")
+        raise ValueError(
+            tr(f"目标目录已存在同名 Skill: {dst}", f"Skill with the same name already exists at target: {dst}")
+        )
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.move(str(src), str(dst))
     return {"ok": True, "folder_name": fname, "enabled": enable, "path": str(dst)}
@@ -210,17 +229,27 @@ def assign_skill(
 ) -> Dict[str, Any]:
     src = Path(source_path)
     if not src.is_dir() or not (src / "SKILL.md").is_file():
-        raise FileNotFoundError(f"无效的源 Skill 目录（缺少 SKILL.md）: {src}")
+        raise FileNotFoundError(
+            tr(
+                f"无效的源 Skill 目录（缺少 SKILL.md）: {src}",
+                f"Invalid source Skill directory (missing SKILL.md): {src}",
+            )
+        )
     fname = _validate_skill_name(src.name)
     target_active, _ = _resolve_skill_dirs(
         target_scope, target_workspace_path, global_skills_dir, global_disabled_dir
     )
     dst = target_active / fname
     if src.resolve() == dst.resolve():
-        raise ValueError("源目录与目标目录相同")
+        raise ValueError(tr("源目录与目标目录相同", "Source and target directories are identical"))
     if dst.exists():
         if not overwrite:
-            raise ValueError(f"目标位置已存在同名 Skill '{fname}'，如需覆盖请勾选覆盖选项")
+            raise ValueError(
+                tr(
+                    f"目标位置已存在同名 Skill '{fname}'，如需覆盖请勾选覆盖选项",
+                    f"Skill '{fname}' already exists at target; check overwrite to replace it",
+                )
+            )
         shutil.rmtree(str(dst))
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(str(src), str(dst))
@@ -260,10 +289,13 @@ def create_new_skill(
     )
     dst = target_active / fname
     if dst.exists():
-        raise ValueError(f"已存在同名 Skill: {fname}")
+        raise ValueError(tr(f"已存在同名 Skill: {fname}", f"Skill already exists: {fname}"))
     dst.mkdir(parents=True, exist_ok=True)
     desc_clean = (description or "Custom Antigravity skill.").replace("\n", " ").strip()
-    body_text = body.strip() or f"# {fname}\n\n在此编写该 Skill 的执行步骤与说明。\n"
+    body_text = body.strip() or tr(
+        f"# {fname}\n\n在此编写该 Skill 的执行步骤与说明。\n",
+        f"# {fname}\n\nWrite the instructions and steps for this Skill here.\n",
+    )
     md = f"---\nname: {fname}\ndescription: {desc_clean}\n---\n\n{body_text}\n"
     (dst / "SKILL.md").write_text(md, encoding="utf-8")
     return {"ok": True, "folder_name": fname, "path": str(dst)}
@@ -283,7 +315,9 @@ def delete_skill(
     )
     target = (active_dir if enabled else disabled_dir) / fname
     if not target.is_dir():
-        raise FileNotFoundError(f"找不到要删除的 Skill 目录: {target}")
+        raise FileNotFoundError(
+            tr(f"找不到要删除的 Skill 目录: {target}", f"Skill directory to delete not found: {target}")
+        )
     shutil.rmtree(str(target))
     return {"ok": True, "deleted": str(target)}
 
@@ -381,15 +415,20 @@ def parse_mcp_json_snippet(raw_json: str) -> Dict[str, Dict[str, Any]]:
     """Accept either {"mcpServers": {...}}, {"server-name": {"command": ...}}, or a single server config."""
     text = (raw_json or "").strip()
     if not text:
-        raise ValueError("JSON 内容不能为空")
+        raise ValueError(tr("JSON 内容不能为空", "JSON content cannot be empty"))
     data = json.loads(text)
     if not isinstance(data, dict):
-        raise ValueError("JSON 根节点必须是对象")
+        raise ValueError(tr("JSON 根节点必须是对象", "JSON root must be an object"))
 
     if isinstance(data.get("mcpServers"), dict):
         servers = data["mcpServers"]
     elif "command" in data or "url" in data or "serverUrl" in data:
-        raise ValueError('单条配置请包在 {"server-name": { ... }} 或 {"mcpServers": { ... }} 中以提供名称')
+        raise ValueError(
+            tr(
+                '单条配置请包在 {"server-name": { ... }} 或 {"mcpServers": { ... }} 中以提供名称',
+                'Wrap single server config in {"server-name": { ... }} or {"mcpServers": { ... }} to provide a name',
+            )
+        )
     else:
         servers = data
 
@@ -399,13 +438,25 @@ def parse_mcp_json_snippet(raw_json: str) -> Dict[str, Dict[str, Any]]:
         if not sname:
             continue
         if not isinstance(conf, dict):
-            raise ValueError(f"MCP '{sname}' 的配置必须是 JSON 对象")
+            raise ValueError(
+                tr(
+                    f"MCP '{sname}' 的配置必须是 JSON 对象",
+                    f"Configuration for MCP '{sname}' must be a JSON object",
+                )
+            )
         if not (conf.get("command") or conf.get("url") or conf.get("serverUrl")):
-            raise ValueError(f"MCP '{sname}' 必须包含 command (Stdio) 或 url (Streamable HTTP)")
+            raise ValueError(
+                tr(
+                    f"MCP '{sname}' 必须包含 command (Stdio) 或 url (Streamable HTTP)",
+                    f"MCP '{sname}' must include command (Stdio) or url (Streamable HTTP)",
+                )
+            )
         parsed[sname] = conf
 
     if not parsed:
-        raise ValueError("未解析出任何有效的 MCP 服务器配置")
+        raise ValueError(
+            tr("未解析出任何有效的 MCP 服务器配置", "No valid MCP server configurations found")
+        )
     return parsed
 
 
@@ -442,7 +493,7 @@ def _test_stdio_mcp_sync(config: Dict[str, Any], timeout: float = 12.0) -> Dict[
             "ok": False,
             "transport": "stdio",
             "latency_ms": 0,
-            "error": "缺少 command",
+            "error": tr("缺少 command", "Missing command"),
         }
     args = [str(a) for a in (config.get("args") or [])]
     env = os.environ.copy()
@@ -470,7 +521,10 @@ def _test_stdio_mcp_sync(config: Dict[str, Any], timeout: float = 12.0) -> Dict[
             "ok": False,
             "transport": "stdio",
             "latency_ms": int((time.time() - started) * 1000),
-            "error": f"启动进程失败: {type(exc).__name__}: {exc}",
+            "error": tr(
+                f"启动进程失败: {type(exc).__name__}: {exc}",
+                f"Failed to spawn process: {type(exc).__name__}: {exc}",
+            ),
         }
 
     def _drain_stderr() -> None:
@@ -533,7 +587,11 @@ def _test_stdio_mcp_sync(config: Dict[str, Any], timeout: float = 12.0) -> Dict[
         if not init_resp:
             rc = proc.poll()
             err_tail = " | ".join(stderr_lines[-3:])
-            detail = f"进程已退出(code={rc})" if rc is not None else f"握手超时({int(timeout)}s)"
+            detail = (
+                tr(f"进程已退出(code={rc})", f"Process exited (code={rc})")
+                if rc is not None
+                else tr(f"握手超时({int(timeout)}s)", f"Handshake timed out ({int(timeout)}s)")
+            )
             if err_tail:
                 detail += f": {err_tail[:240]}"
             return {
@@ -548,7 +606,10 @@ def _test_stdio_mcp_sync(config: Dict[str, Any], timeout: float = 12.0) -> Dict[
                 "ok": False,
                 "transport": "stdio",
                 "latency_ms": latency_ms,
-                "error": f"initialize 返回错误: {init_resp['error']}",
+                "error": tr(
+                    f"initialize 返回错误: {init_resp['error']}",
+                    f"initialize returned error: {init_resp['error']}",
+                ),
             }
 
         res_body = init_resp.get("result") or {}
@@ -608,7 +669,7 @@ async def _test_http_mcp_async(config: Dict[str, Any], timeout: float = 12.0) ->
     started = time.time()
     url = str(config.get("url") or config.get("serverUrl") or "").strip()
     if not url:
-        return {"ok": False, "transport": "http", "latency_ms": 0, "error": "缺少 url"}
+        return {"ok": False, "transport": "http", "latency_ms": 0, "error": tr("缺少 url", "Missing url")}
 
     headers = {
         "Content-Type": "application/json",
@@ -646,14 +707,20 @@ async def _test_http_mcp_async(config: Dict[str, Any], timeout: float = 12.0) ->
                     "ok": False,
                     "transport": "http",
                     "latency_ms": latency_ms,
-                    "error": f"HTTP {resp.status_code} 但响应不是有效 MCP JSON-RPC: {resp.text[:160]}",
+                    "error": tr(
+                        f"HTTP {resp.status_code} 但响应不是有效 MCP JSON-RPC: {resp.text[:160]}",
+                        f"HTTP {resp.status_code} response is not valid MCP JSON-RPC: {resp.text[:160]}",
+                    ),
                 }
             if "error" in init_resp:
                 return {
                     "ok": False,
                     "transport": "http",
                     "latency_ms": latency_ms,
-                    "error": f"initialize 返回错误: {init_resp['error']}",
+                    "error": tr(
+                        f"initialize 返回错误: {init_resp['error']}",
+                        f"initialize returned error: {init_resp['error']}",
+                    ),
                 }
 
             res_body = init_resp.get("result") or {}
@@ -705,7 +772,12 @@ async def test_mcp_server_config(
     config: Dict[str, Any], timeout: float = 12.0
 ) -> Dict[str, Any]:
     if not isinstance(config, dict):
-        return {"ok": False, "transport": "unknown", "latency_ms": 0, "error": "配置必须是对象"}
+        return {
+            "ok": False,
+            "transport": "unknown",
+            "latency_ms": 0,
+            "error": tr("配置必须是对象", "Config must be an object"),
+        }
     if config.get("url") or config.get("serverUrl"):
         return await _test_http_mcp_async(config, timeout=timeout)
     return await asyncio.get_event_loop().run_in_executor(

@@ -32,6 +32,7 @@ from conversation_service import (
     update_project_path,
 )
 from host_importer import scan_host_cockpit_accounts
+from i18n import reset_lang, set_lang, tr
 from oauth_client import (
     build_auth_url,
     exchange_code_for_tokens,
@@ -69,6 +70,19 @@ STATIC_DIR = BASE_DIR / "static"
 app = FastAPI(title="Antigravity Workbench")
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+@app.middleware("http")
+async def i18n_middleware(request: Request, call_next):
+    raw_lang = (request.headers.get("x-lang") or "").strip().lower()
+    if raw_lang not in ("zh", "en"):
+        accept = (request.headers.get("accept-language") or "").lower()
+        raw_lang = "en" if (accept.startswith("en") and "zh" not in accept[:12]) else "zh"
+    token = set_lang(raw_lang)
+    try:
+        return await call_next(request)
+    finally:
+        reset_lang(token)
 
 _oauth_states: Dict[str, str] = {}
 
@@ -555,10 +569,13 @@ async def api_switch_account(
     store = load_store()
     acc = next((a for a in store.get("accounts", []) if a.get("id") == account_id), None)
     if not acc:
-        raise HTTPException(status_code=404, detail="账号不存在")
+        raise HTTPException(status_code=404, detail=tr("账号不存在", "Account not found"))
     rt = (acc.get("refresh_token") or "").strip()
     if not rt:
-        raise HTTPException(status_code=400, detail="该账号缺少 refresh_token")
+        raise HTTPException(
+            status_code=400,
+            detail=tr("该账号缺少 refresh_token", "Account is missing refresh_token"),
+        )
 
     exe_path = detect_antigravity_exe_path(body.exe_path or store.get("antigravity_exe_path"))
     if body.exe_path and body.exe_path.strip():
@@ -568,7 +585,10 @@ async def api_switch_account(
     if body.restart and not exe_path:
         raise HTTPException(
             status_code=400,
-            detail="未检测到 Antigravity.exe 路径，请先启动 Antigravity 或手动指定可执行文件路径",
+            detail=tr(
+                "未检测到 Antigravity.exe 路径，请先启动 Antigravity 或手动指定可执行文件路径",
+                "Antigravity.exe path not detected; please launch Antigravity first or specify the executable path manually",
+            ),
         )
 
     # 1. Refresh fresh access_token before closing IDE
@@ -576,14 +596,21 @@ async def api_switch_account(
         tok = await refresh_access_token(rt)
     except Exception as exc:
         msg = str(exc).strip()
+        suffix = f": {msg}" if msg else ""
         raise HTTPException(
             status_code=502,
-            detail=f"刷新目标账号 OAuth Token 失败: {type(exc).__name__}{(': ' + msg) if msg else ''}",
+            detail=tr(
+                f"刷新目标账号 OAuth Token 失败: {type(exc).__name__}{suffix}",
+                f"Failed to refresh OAuth token for target account: {type(exc).__name__}{suffix}",
+            ),
         )
 
     access_token = tok.get("access_token")
     if not access_token:
-        raise HTTPException(status_code=502, detail="OAuth 未返回 access_token")
+        raise HTTPException(
+            status_code=502,
+            detail=tr("OAuth 未返回 access_token", "OAuth did not return access_token"),
+        )
     expires_in = int(tok.get("expires_in") or 3600)
     expiry_ts = int(time.time()) + expires_in
     id_token = tok.get("id_token")
@@ -607,7 +634,13 @@ async def api_switch_account(
             id_token,
         )
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"写入 Antigravity 凭据失败: {exc}")
+        raise HTTPException(
+            status_code=500,
+            detail=tr(
+                f"写入 Antigravity 凭据失败: {exc}",
+                f"Failed to write Antigravity credentials: {exc}",
+            ),
+        )
 
     # 4. Relaunch Antigravity
     launched_pid = None
@@ -938,11 +971,17 @@ async def api_list_mcp() -> Dict[str, Any]:
 async def api_upsert_mcp(body: McpUpsertBody) -> Dict[str, Any]:
     name = (body.name or "").strip()
     if not name:
-        raise HTTPException(status_code=400, detail="MCP 名称不能为空")
+        raise HTTPException(
+            status_code=400,
+            detail=tr("MCP 名称不能为空", "MCP server name cannot be empty"),
+        )
     if not isinstance(body.config, dict) or not (
         body.config.get("command") or body.config.get("url") or body.config.get("serverUrl")
     ):
-        raise HTTPException(status_code=400, detail="MCP 配置必须包含 command 或 url")
+        raise HTTPException(
+            status_code=400,
+            detail=tr("MCP 配置必须包含 command 或 url", "MCP config must include command or url"),
+        )
     store = load_store()
     disabled = store.setdefault("disabled_mcp_servers", {})
     cfg = read_mcp_config()
@@ -984,12 +1023,18 @@ async def api_toggle_mcp(server_name: str, body: McpToggleBody) -> Dict[str, Any
         if server_name in disabled:
             active[server_name] = disabled.pop(server_name)
         elif server_name not in active:
-            raise HTTPException(status_code=404, detail=f"未找到 MCP: {server_name}")
+            raise HTTPException(
+                status_code=404,
+                detail=tr(f"未找到 MCP: {server_name}", f"MCP server not found: {server_name}"),
+            )
     else:
         if server_name in active:
             disabled[server_name] = active.pop(server_name)
         elif server_name not in disabled:
-            raise HTTPException(status_code=404, detail=f"未找到 MCP: {server_name}")
+            raise HTTPException(
+                status_code=404,
+                detail=tr(f"未找到 MCP: {server_name}", f"MCP server not found: {server_name}"),
+            )
     backup = write_mcp_config(cfg)
     save_store(store)
     return {"ok": True, "name": server_name, "enabled": body.enabled, "backup": backup}
@@ -1008,7 +1053,10 @@ async def api_delete_mcp(server_name: str) -> Dict[str, Any]:
         disabled.pop(server_name)
         removed = True
     if not removed:
-        raise HTTPException(status_code=404, detail=f"未找到 MCP: {server_name}")
+        raise HTTPException(
+            status_code=404,
+            detail=tr(f"未找到 MCP: {server_name}", f"MCP server not found: {server_name}"),
+        )
     backup = write_mcp_config(cfg)
     save_store(store)
     return {"ok": True, "deleted": server_name, "backup": backup}
@@ -1026,7 +1074,10 @@ async def api_test_mcp_by_name(server_name: str) -> Dict[str, Any]:
     active = read_mcp_config().get("mcpServers") or {}
     conf = active.get(server_name) or disabled.get(server_name)
     if not conf:
-        raise HTTPException(status_code=404, detail=f"未找到 MCP: {server_name}")
+        raise HTTPException(
+            status_code=404,
+            detail=tr(f"未找到 MCP: {server_name}", f"MCP server not found: {server_name}"),
+        )
     res = await test_mcp_server_config(conf)
     res["name"] = server_name
     return res

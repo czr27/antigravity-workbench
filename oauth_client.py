@@ -6,6 +6,8 @@ from urllib.parse import urlencode
 from urllib.request import getproxies
 import httpx
 
+from i18n import tr
+
 OAUTH_CONFIG_FILE = Path(__file__).resolve().parent / "oauth_config.json"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -37,8 +39,12 @@ def _load_oauth_credentials() -> Tuple[str, str]:
         or client_secret.startswith("YOUR_")
     ):
         raise RuntimeError(
-            "未配置 OAuth 凭据：请将 oauth_config.example.json 复制为 oauth_config.json 并填入 client_id 与 client_secret，"
-            "或设置环境变量 ANTIGRAVITY_OAUTH_CLIENT_ID / ANTIGRAVITY_OAUTH_CLIENT_SECRET。"
+            tr(
+                "未配置 OAuth 凭据：请将 oauth_config.example.json 复制为 oauth_config.json 并填入 client_id 与 client_secret，"
+                "或设置环境变量 ANTIGRAVITY_OAUTH_CLIENT_ID / ANTIGRAVITY_OAUTH_CLIENT_SECRET。",
+                "OAuth credentials not configured: please copy oauth_config.example.json to oauth_config.json and fill in client_id & client_secret, "
+                "or set ANTIGRAVITY_OAUTH_CLIENT_ID / ANTIGRAVITY_OAUTH_CLIENT_SECRET environment variables.",
+            )
         )
     return client_id, client_secret
 

@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote, unquote
 
+from i18n import tr
+
 GEMINI_DIR = Path.home() / ".gemini" / "antigravity"
 ANNOTATIONS_DIR = GEMINI_DIR / "annotations"
 SUMMARIES_DB = GEMINI_DIR / "conversation_summaries.db"
@@ -295,7 +297,7 @@ def set_project_hidden(
 ) -> Dict[str, Any]:
     pid = (project_id or "").strip()
     if not pid or pid == OUTSIDE_PROJECT_ID:
-        raise ValueError("不能隐藏无项目区")
+        raise ValueError(tr("不能隐藏无项目区", "Cannot hide the default No-Project area"))
 
     # Migrate from legacy .hidden_projects if present, keeping file inside projects_dir
     # because Antigravity checks Project.archived inside projects/<pid>.json.
@@ -306,11 +308,15 @@ def set_project_hidden(
         shutil.move(str(legacy_cfg), str(active_cfg))
 
     if not active_cfg.is_file():
-        raise FileNotFoundError(f"未找到项目配置文件: {active_cfg}")
+        raise FileNotFoundError(
+            tr(f"未找到项目配置文件: {active_cfg}", f"Project config file not found: {active_cfg}")
+        )
 
     data = json.loads(active_cfg.read_text(encoding="utf-8", errors="replace"))
     if not isinstance(data, dict):
-        raise ValueError(f"项目配置文件格式无效: {active_cfg}")
+        raise ValueError(
+            tr(f"项目配置文件格式无效: {active_cfg}", f"Invalid project config file format: {active_cfg}")
+        )
 
     if hidden:
         data["archived"] = True
@@ -404,6 +410,48 @@ def _sync_project_config_uri(
 
 
 _CHECKPOINT_COUNT_CACHE: Dict[str, Tuple[int, int, int]] = {}
+_CONV_TOKENS_CACHE: Dict[str, Tuple[int, int, Tuple[int, int, int]]] = {}
+
+
+def _get_conversation_token_stats(cid: str, brain_dir: Path = BRAIN_DIR) -> Tuple[int, int, int]:
+    """Return (total_tokens, total_prompt_tokens, total_cache_read_tokens) with mtime+size caching."""
+    transcript_path = brain_dir / cid / ".system_generated" / "logs" / "transcript.jsonl"
+    try:
+        st = transcript_path.stat()
+    except OSError:
+        return (0, 0, 0)
+    key = str(transcript_path)
+    cached = _CONV_TOKENS_CACHE.get(key)
+    if cached is not None and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        return cached[2]
+    total_tokens = 0
+    total_prompt = 0
+    total_cache = 0
+    try:
+        with transcript_path.open("r", encoding="utf-8", errors="replace") as fp:
+            for line in fp:
+                if '"PLANNER_RESPONSE"' not in line:
+                    continue
+                try:
+                    obj = json.loads(line)
+                except Exception:
+                    continue
+                if obj.get("type") != "PLANNER_RESPONSE":
+                    continue
+                inp = int(obj.get("input_tokens") or 0)
+                cache = int(obj.get("cache_read_tokens") or 0)
+                out = int(obj.get("output_tokens") or 0)
+                prompt = inp + cache
+                total_prompt += prompt
+                total_cache += cache
+                total_tokens += prompt + out
+    except Exception:
+        total_tokens, total_prompt, total_cache = 0, 0, 0
+    val = (total_tokens, total_prompt, total_cache)
+    if len(_CONV_TOKENS_CACHE) > 2048:
+        _CONV_TOKENS_CACHE.clear()
+    _CONV_TOKENS_CACHE[key] = (st.st_mtime_ns, st.st_size, val)
+    return val
 
 
 def _get_checkpoint_count(cid: str, conv_dir: Path = CONV_DIR) -> int:
@@ -441,10 +489,11 @@ def list_projects_and_conversations(
     projects_dir: Path = PROJECTS_CONFIG_DIR,
     hidden_dir: Path = HIDDEN_PROJECTS_DIR,
     conv_dir: Path = CONV_DIR,
+    brain_dir: Path = BRAIN_DIR,
 ) -> Dict[str, Any]:
     cfg_map = _scan_project_configs(projects_dir, hidden_dir)
     if not summaries_db.exists():
-        return {"projects": [], "conversations": [], "stats": {"total": 0, "active": 0, "archived": 0, "running": 0}}
+        return {"projects": [], "conversations": [], "stats": {"total": 0, "active": 0, "archived": 0, "running": 0, "total_tokens": 0}}
 
     conn = _connect_db(summaries_db)
     cur = conn.cursor()
@@ -498,7 +547,7 @@ def list_projects_and_conversations(
         if eff_pid not in projects_map:
             cfg = cfg_map.get(eff_pid)
             if eff_pid == OUTSIDE_PROJECT_ID or (not local_path and not cfg):
-                proj_name = "无项目 (默认区)"
+                proj_name = tr("无项目 (默认区)", "No Project (Default)")
                 path_exists = True
             else:
                 eff_path = local_path or (cfg.get("workspace_path") if cfg else "")
@@ -519,11 +568,20 @@ def list_projects_and_conversations(
                 "archived_count": 0,
                 "running_count": 0,
                 "total_count": 0,
+                "total_tokens": 0,
+                "_prompt_tokens": 0,
+                "_cache_tokens": 0,
+                "avg_cache_hit_rate": None,
                 "last_modified_time": mtime or "",
             }
 
+        conv_tokens, conv_prompt, conv_cache = _get_conversation_token_stats(cid, brain_dir)
+        conv_hit_rate = round((conv_cache / conv_prompt) * 100.0, 1) if conv_prompt > 0 else None
         proj = projects_map[eff_pid]
         proj["total_count"] += 1
+        proj["total_tokens"] += conv_tokens
+        proj["_prompt_tokens"] += conv_prompt
+        proj["_cache_tokens"] += conv_cache
         if archived:
             proj["archived_count"] += 1
         else:
@@ -541,9 +599,11 @@ def list_projects_and_conversations(
         all_convs.append(
             {
                 "conversation_id": cid,
-                "title": (title or "").strip() or "(未命名会话)",
+                "title": (title or "").strip() or tr("(未命名会话)", "(Untitled Session)"),
                 "step_count": int(step_count or 0),
                 "checkpoint_count": _get_checkpoint_count(cid, conv_dir),
+                "total_tokens": conv_tokens,
+                "avg_cache_hit_rate": conv_hit_rate,
                 "last_modified_time": mtime or "",
                 "project_id": eff_pid,
                 "project_name": proj["name"],
@@ -569,6 +629,10 @@ def list_projects_and_conversations(
                 "archived_count": 0,
                 "running_count": 0,
                 "total_count": 0,
+                "total_tokens": 0,
+                "_prompt_tokens": 0,
+                "_cache_tokens": 0,
+                "avg_cache_hit_rate": None,
                 "last_modified_time": "",
             }
 
@@ -607,11 +671,22 @@ def list_projects_and_conversations(
     outside = [p for p in projects_map.values() if p["project_id"] == OUTSIDE_PROJECT_ID]
     projects = non_outside + outside
 
+    global_prompt = 0
+    global_cache = 0
+    for p in projects_map.values():
+        pr = int(p.pop("_prompt_tokens", 0) or 0)
+        ca = int(p.pop("_cache_tokens", 0) or 0)
+        global_prompt += pr
+        global_cache += ca
+        p["avg_cache_hit_rate"] = round((ca / pr) * 100.0, 1) if pr > 0 else None
+
     stats = {
         "total": len(all_convs),
         "active": sum(1 for c in all_convs if not c["archived"]),
         "archived": sum(1 for c in all_convs if c["archived"]),
         "running": sum(1 for c in all_convs if c["status"] == "running" and not c["archived"]),
+        "total_tokens": sum(int(c.get("total_tokens") or 0) for c in all_convs),
+        "avg_cache_hit_rate": round((global_cache / global_prompt) * 100.0, 1) if global_prompt > 0 else None,
     }
     return {"projects": projects, "conversations": filtered, "stats": stats}
 
@@ -716,9 +791,9 @@ def update_project_path(
     pid = (project_id or "").strip()
     target_path = (new_path or "").strip().rstrip("\\/")
     if not pid or pid == OUTSIDE_PROJECT_ID:
-        raise ValueError("不能修改无项目区的路径")
+        raise ValueError(tr("不能修改无项目区的路径", "Cannot update path for the default No-Project area"))
     if not target_path:
-        raise ValueError("新路径不能为空")
+        raise ValueError(tr("新路径不能为空", "New path cannot be empty"))
 
     conn = _connect_db(summaries_db)
     cur = conn.cursor()
@@ -729,7 +804,9 @@ def update_project_path(
     rows = cur.fetchall()
     conn.close()
     if not rows:
-        raise ValueError(f"未找到项目 {pid} 下的任何会话")
+        raise ValueError(
+            tr(f"未找到项目 {pid} 下的任何会话", f"No conversations found under project {pid}")
+        )
 
     old_path = ""
     for _, raw_uris in rows:
@@ -742,22 +819,38 @@ def update_project_path(
     moved_folder = False
     if move_folder:
         if not old_path:
-            raise ValueError("原项目没有记录磁盘路径，无法移动文件夹")
+            raise ValueError(
+                tr(
+                    "原项目没有记录磁盘路径，无法移动文件夹",
+                    "Original project has no recorded disk path; cannot move folder",
+                )
+            )
         old_p = Path(old_path).resolve()
         new_p = Path(target_path).resolve()
         if old_p == new_p:
             moved_folder = False
         else:
             if not old_p.exists() or not old_p.is_dir():
-                raise ValueError(f"原项目文件夹不存在: {old_p}")
+                raise ValueError(
+                    tr(f"原项目文件夹不存在: {old_p}", f"Original project folder does not exist: {old_p}")
+                )
             if new_p.exists():
-                raise ValueError(f"目标路径已存在，为防覆盖已中止移动: {new_p}")
+                raise ValueError(
+                    tr(
+                        f"目标路径已存在，为防覆盖已中止移动: {new_p}",
+                        f"Target path already exists; move aborted to prevent overwrite: {new_p}",
+                    )
+                )
+            is_inside = False
             try:
                 new_p.relative_to(old_p)
-                raise ValueError("目标路径不能位于原文件夹内部")
-            except ValueError as err:
-                if "目标路径不能位于原文件夹内部" in str(err):
-                    raise
+                is_inside = True
+            except ValueError:
+                pass
+            if is_inside:
+                raise ValueError(
+                    tr("目标路径不能位于原文件夹内部", "Target path cannot be inside the original folder")
+                )
             new_p.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(old_p), str(new_p))
             moved_folder = True
@@ -915,12 +1008,19 @@ def clone_conversation(
     ).fetchone()
     if not row:
         conn.close()
-        raise FileNotFoundError(f"找不到源会话: {source_cid}")
+        raise FileNotFoundError(
+            tr(f"找不到源会话: {source_cid}", f"Source conversation not found: {source_cid}")
+        )
 
     rec = dict(zip(cols, row))
     if rec.get("status") == "CASCADE_RUN_STATUS_RUNNING" or bool(rec.get("not_fully_idle")):
         conn.close()
-        raise ValueError("源会话正在运行中，请等待其空闲后再创建副本")
+        raise ValueError(
+            tr(
+                "源会话正在运行中，请等待其空闲后再创建副本",
+                "Source conversation is currently running; please wait until it is idle before cloning",
+            )
+        )
 
     fts_cols = [c[1] for c in cur.execute("PRAGMA table_info(conversations_fts)").fetchall()]
     fts_rows = cur.execute(
@@ -933,8 +1033,8 @@ def clone_conversation(
 
     new_cid = str(uuid.uuid4())
     new_tid = str(uuid.uuid4())
-    orig_title = (rec.get("title") or "").strip() or "未命名会话"
-    final_title = (new_title or "").strip() or f"{orig_title} (副本)"
+    orig_title = (rec.get("title") or "").strip() or tr("未命名会话", "Untitled Session")
+    final_title = (new_title or "").strip() or tr(f"{orig_title} (副本)", f"{orig_title} (Copy)")
 
     # Determine target project & workspace (default: preserve source exactly)
     if target_project_id is not None:
@@ -1341,7 +1441,12 @@ def _rewrite_step_text_protobuf(step_type: int, payload: bytes, new_text: str) -
                 out_top.append((fnum, wtype, val))
 
     if not modified:
-        raise ValueError(f"无法在该步骤 (step_type={step_type}) 中定位可编辑文本字段")
+        raise ValueError(
+            tr(
+                f"无法在该步骤 (step_type={step_type}) 中定位可编辑文本字段",
+                f"Could not locate an editable text field in step (step_type={step_type})",
+            )
+        )
     return _encode_protobuf(out_top)
 
 
@@ -1352,7 +1457,9 @@ def get_conversation_context_steps(
 ) -> Dict[str, Any]:
     conv_db = conv_dir / f"{cid}.db"
     if not conv_db.is_file():
-        raise FileNotFoundError(f"找不到会话数据库: {conv_db}")
+        raise FileNotFoundError(
+            tr(f"找不到会话数据库: {conv_db}", f"Conversation database not found: {conv_db}")
+        )
 
     is_running = False
     if summaries_db.is_file():
@@ -1425,11 +1532,18 @@ def update_conversation_context_step(
         ).fetchone()
         sconn.close()
         if row and (row[0] == "CASCADE_RUN_STATUS_RUNNING" or bool(row[1])):
-            raise ValueError("会话正在运行中，请等待其空闲后再修改上下文")
+            raise ValueError(
+                tr(
+                    "会话正在运行中，请等待其空闲后再修改上下文",
+                    "Conversation is currently running; please wait until it is idle before editing context",
+                )
+            )
 
     conv_db = conv_dir / f"{cid}.db"
     if not conv_db.is_file():
-        raise FileNotFoundError(f"找不到会话数据库: {conv_db}")
+        raise FileNotFoundError(
+            tr(f"找不到会话数据库: {conv_db}", f"Conversation database not found: {conv_db}")
+        )
 
     backup_path = backup_conv_db(conv_db, backup_dir)
 
@@ -1439,12 +1553,19 @@ def update_conversation_context_step(
     ).fetchone()
     if not row:
         conn.close()
-        raise FileNotFoundError(f"未找到步骤 idx={step_idx}")
+        raise FileNotFoundError(
+            tr(f"未找到步骤 idx={step_idx}", f"Step idx={step_idx} not found")
+        )
 
     step_type, payload = int(row[0]), row[1]
     if step_type not in (14, 15, 23):
         conn.close()
-        raise ValueError(f"步骤类型 {step_type} 不支持直接编辑")
+        raise ValueError(
+            tr(
+                f"步骤类型 {step_type} 不支持直接编辑",
+                f"Step type {step_type} does not support direct editing",
+            )
+        )
 
     new_payload = _rewrite_step_text_protobuf(step_type, payload, new_text)
     conn.execute(

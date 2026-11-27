@@ -19,6 +19,8 @@
 - **Skills & MCP Server Visual Center**
   - Browse and manage both global (`~/.gemini/config`) and workspace-scoped (`.agents/skills`) Skills — create, edit `SKILL.md` inline, toggle enable/disable, import local folders, or assign skills across projects.
   - Manage `stdio` and `http` MCP servers in `mcp_config.json` visually with JSON snippet batch import, enable/disable toggling, automatic config backups, and one-click JSON-RPC `initialize` handshake & `tools/list` probing.
+- **Full Bilingual UI (`中文 / EN`)**
+  - Instant zero-reload Chinese / English switcher in the top bar with `localStorage` persistence, `X-Lang` backend error localization, and bilingual log rendering.
 
 ## Requirements
 
@@ -72,8 +74,10 @@ antigravity-workbench/
 ├── scheduler.py                  # Periodic refresh loop, anti-glitch recheck, cooldowns & triggers
 ├── conversation_service.py       # Project/session management, cloning, Protobuf context editor & metrics
 ├── skill_mcp_service.py          # Global/project Skills manager & MCP config/handshake tester
+├── i18n.py                       # Per-request backend i18n helper (X-Lang / Accept-Language)
 ├── static/
-│   └── index.html                # Single-page Web UI dashboard
+│   ├── index.html                # Single-page Web UI dashboard
+│   └── i18n.js                   # Frontend bilingual dictionary & live language switcher
 ├── oauth_config.example.json     # Sanitized OAuth client config template
 ├── data.example.json             # Sanitized runtime store schema template
 ├── requirements.txt              # Python package dependencies
@@ -82,6 +86,10 @@ antigravity-workbench/
 ```
 
 ## Changelog
+
+### v1.1.0 (2026-11-27)
+- **Added**: Full Chinese / English (`中文 / EN`) bilingual internationalization across the Web UI and backend APIs, with top-bar instant switching, `localStorage` persistence, and bilingual log rendering.
+- **Added**: Per-project and per-conversation total token usage and average cache hit rate statistics (with `mtime + size` transcript caching), plus ascending/descending token sorting.
 
 ### v1.0.0 (2026-11-27)
 - Initial release featuring Antigravity multi-account hot switching, host account import, 5h/weekly quota monitoring and historical charts, anti-glitch conditional task triggers, deep project & conversation management (pinning, renaming, hiding, path migration, cloning, context editing, token/TPS metrics), and visual Skills & MCP server management with live handshake probing.

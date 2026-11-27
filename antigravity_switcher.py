@@ -306,9 +306,17 @@ def close_antigravity_processes(timeout_sec: int = 8) -> bool:
     return True
 
 
+from i18n import tr
+
+
 def launch_antigravity(exe_path: str) -> int:
     if not exe_path or not Path(exe_path).is_file():
-        raise FileNotFoundError(f"找不到 Antigravity 可执行文件: {exe_path}")
+        raise FileNotFoundError(
+            tr(
+                f"找不到 Antigravity 可执行文件: {exe_path}",
+                f"Antigravity executable not found: {exe_path}",
+            )
+        )
     creationflags = 0
     if sys.platform == "win32":
         creationflags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP

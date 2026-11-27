@@ -19,6 +19,8 @@
 - **Skills 与 MCP 服务器管理中心**
   - 统一浏览和管理全局（`~/.gemini/config`）与各项目级（`.agents/skills`）Skills，支持在线新建、编辑 `SKILL.md`、启用/禁用切换、本地目录导入与跨项目分配。
   - 可视化增删改查 `mcp_config.json` 中的 `stdio` 与 `http` MCP 服务器，支持 JSON 片段批量导入、启停切换、配置自动备份，以及一键执行 JSON-RPC `initialize` 握手延迟与 `tools/list` 探测。
+- **中英双语界面（简体中文 / English）一键无刷新切换**
+  - 顶栏内置 `中文 | EN` 语言切换开关，偏好自动持久化至本地浏览器，并联动后端接口 `X-Lang` 多语言提示与历史日志双语渲染。
 
 ## 环境要求
 
@@ -72,8 +74,10 @@ antigravity-workbench/
 ├── scheduler.py                  # 定时配额轮询、防抖二次复核、冷却控制与自动触发任务执行器
 ├── conversation_service.py       # 项目与会话管理、无损克隆、Protobuf 上下文解析编辑及指标统计
 ├── skill_mcp_service.py          # 全局/项目级 Skills 管理与 MCP 配置读写及握手连通性探测
+├── i18n.py                       # 后端请求级中英双语上下文（X-Lang / Accept-Language）辅助模块
 ├── static/
-│   └── index.html                # 单页可视化 Web 前端控制台
+│   ├── index.html                # 单页可视化 Web 前端控制台
+│   └── i18n.js                   # 前端完整中英双语词典与实时无刷新语言切换引擎
 ├── oauth_config.example.json     # OAuth 客户端凭据配置模板
 ├── data.example.json             # 本地状态存储结构示例模板
 ├── requirements.txt              # Python 依赖清单
@@ -82,6 +86,10 @@ antigravity-workbench/
 ```
 
 ## 更新日志
+
+### v1.1.0 (2026-11-27)
+- **新增**：全站中英双语（`中文 / EN`）国际化支持，顶栏一键无刷新切换语言并自动记忆偏好，同步支持后端接口错误提示与运行日志的双语展示。
+- **新增**：项目列表与会话表格新增累计总 Token 用量、平均缓存命中率（Cache Hit Rate）聚合统计，支持按 Token 用量升降序排序及 `transcript.jsonl` 增量缓存加速。
 
 ### v1.0.0 (2026-11-27)
 - 初始公开发布：实现 Antigravity 多账号热切换、本机账号导入、5h/Weekly 配额监控与历史趋势图、防抖条件自动唤醒任务、项目与会话管理（置顶/改名/隐藏/迁移/克隆/上下文编辑/Token 与 TPS 统计），以及 Skills 与 MCP 服务器可视化配置与连通性测试。
