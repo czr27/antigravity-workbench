@@ -1,4 +1,7 @@
-from typing import Any, Dict, List, Optional
+import json
+import re
+from typing import Any, Dict, List, Optional, Tuple
+from i18n import tr
 from oauth_client import create_async_client
 
 CLOUD_CODE_URLS = [
@@ -278,3 +281,471 @@ async def fetch_account_quota(access_token: str) -> Dict[str, Any]:
         "bucket_reset_times": bucket_reset_times,
         "models": parsed_models,
     }
+
+
+class CookieInvalidError(RuntimeError):
+    """Raised when a Gemini Web cookie is clearly invalid, expired, or redirected to sign-in."""
+
+
+GEMINI_WEB_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/145.0.0.0 Safari/537.36"
+)
+
+ROTATE_COOKIES_URL = "https://accounts.google.com/RotateCookies"
+ROTATE_COOKIES_BODY = '[000,"-0000000000000000000"]'
+COOKIE_ROTATE_INTERVAL_SECONDS = 10 * 60
+
+GEMINI_WEB_POOL_MAP = {
+    "GXU_FIVE_HOURLY": ("gemini-web:5h", "Gemini-web 5h"),
+    "GXU_WEEKLY": ("gemini-web:weekly", "Gemini-web Weekly"),
+}
+
+
+def parse_gemini_web_usage_html(html: str) -> Dict[str, Any]:
+    """Parse Relay SSR preloaded getUsageInfo from gemini.google.com/u/{n}/usage HTML."""
+    scripts = re.findall(
+        r'<script[^>]*data-bg3-relay-preload[^>]*>(.*?)</script>',
+        html or "",
+        flags=re.S,
+    )
+    chunks: List[str] = []
+    for raw in scripts:
+        try:
+            payload = json.loads(raw)
+        except Exception:
+            continue
+        if not isinstance(payload, dict):
+            continue
+        for ev in payload.get("events") or []:
+            if not isinstance(ev, dict):
+                continue
+            if ev.get("id") == "usage:0" and ev.get("kind") == "chunk":
+                chunks.append(str(ev.get("chunk") or ""))
+
+    if not chunks:
+        raise CookieInvalidError("未解析到 usage:0 数据，Cookie 可能已失效或 authuser 不匹配")
+
+    try:
+        stream_items = json.loads("".join(chunks))
+    except Exception as exc:
+        raise CookieInvalidError(f"解析 usage:0 JSON 失败: {exc}") from exc
+
+    usage_info: Optional[Dict[str, Any]] = None
+    if isinstance(stream_items, list):
+        for item in stream_items:
+            if not isinstance(item, dict):
+                continue
+            info = (
+                (item.get("data") or {})
+                .get("viewer", {})
+                .get("rpcs", {})
+                .get("getUsageInfo")
+            )
+            if isinstance(info, dict):
+                usage_info = info
+                break
+
+    if not usage_info:
+        raise CookieInvalidError("响应中缺少 getUsageInfo 字段，Cookie 可能已失效")
+
+    buckets: Dict[str, Optional[int]] = {
+        "gemini-web:5h": None,
+        "gemini-web:weekly": None,
+    }
+    bucket_reset_times: Dict[str, str] = {
+        "gemini-web:5h": "",
+        "gemini-web:weekly": "",
+    }
+    parsed_models: List[Dict[str, Any]] = []
+
+    for pool in usage_info.get("pools") or []:
+        if not isinstance(pool, dict):
+            continue
+        pool_type = pool.get("poolType")
+        if pool_type not in GEMINI_WEB_POOL_MAP:
+            continue
+        key, display_name = GEMINI_WEB_POOL_MAP[pool_type]
+        pct_used_raw = pool.get("percentageUsed")
+        if pct_used_raw is None:
+            continue
+        remaining_pct = max(0, min(100, int(round((1.0 - float(pct_used_raw)) * 100))))
+        gxu = pool.get("gxu") if isinstance(pool.get("gxu"), dict) else {}
+        reset_time = str(gxu.get("windowRefreshesAt") or "")
+        buckets[key] = remaining_pct
+        bucket_reset_times[key] = reset_time
+        parsed_models.append(
+            {
+                "name": key,
+                "display_name": display_name,
+                "percentage": remaining_pct,
+                "reset_time": reset_time,
+            }
+        )
+
+    if buckets.get("gemini-web:weekly") == 0:
+        buckets["gemini-web:5h"] = 0
+        bucket_reset_times["gemini-web:5h"] = bucket_reset_times.get("gemini-web:weekly") or ""
+
+    return {
+        "subscription_tier": str(usage_info.get("subscriptionTier") or ""),
+        "use_overage_ai_credits": bool(usage_info.get("useOverageAiCredits", False)),
+        "buckets": buckets,
+        "bucket_reset_times": bucket_reset_times,
+        "models": parsed_models,
+    }
+
+
+def normalize_web_cookie_input(
+    raw_text: str, default_authuser: Optional[int] = None
+) -> Tuple[str, Optional[int]]:
+    """Normalize pasted Cookie / 'Cookie: ...' header / 'Copy as cURL' command.
+
+    Returns (clean_cookie_str, detected_authuser_or_default).
+    """
+    text = (raw_text or "").strip()
+    detected_authuser = default_authuser
+    if not text:
+        return "", detected_authuser
+
+    # Detect /u/<N>/ in cURL or pasted URL
+    u_match = re.search(r"/u/(\d+)/", text)
+    if u_match:
+        detected_authuser = int(u_match.group(1))
+
+    # Extract cookie from Copy as cURL (-b '...' / --cookie '...' / -H 'cookie: ...')
+    if re.match(r"^\s*curl(?:\.exe)?\s+", text, flags=re.I):
+        # Unescape PowerShell/cmd line continuations
+        flat = re.sub(r"[\^`\\]\s*\r?\n\s*", " ", text)
+        extracted = None
+        for pat in (
+            r"(?:-b|--cookie)\s+['\"]([^'\"]+)['\"]",
+            r"(?:-H|--header)\s+['\"]cookie\s*:\s*([^'\"]+)['\"]",
+        ):
+            m = re.search(pat, flat, flags=re.I)
+            if m:
+                extracted = m.group(1).strip()
+                break
+        if extracted is not None:
+            text = extracted
+
+    # Strip surrounding quotes (e.g. copied from console document.cookie -> '...')
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
+        text = text[1:-1].strip()
+
+    # Strip leading "Cookie:" header label if pasted directly from DevTools
+    text = re.sub(r"^cookie\s*:\s*", "", text, flags=re.I).strip()
+
+    # Collapse accidental newlines inside cookie string and deduplicate keys
+    text = re.sub(r"\s*[\r\n]+\s*", "; ", text).strip("; ").strip()
+    if text:
+        jar = _parse_cookie_dict(text)
+        if jar:
+            text = "; ".join(f"{k}={v}" for k, v in jar.items())
+    return text, detected_authuser
+
+
+SHARED_SESSION_COOKIE_KEYS = (
+    "__Secure-1PSIDTS",
+    "__Secure-3PSIDTS",
+    "__Secure-1PSIDCC",
+    "__Secure-3PSIDCC",
+    "SIDCC",
+    "NID",
+    "OSID",
+    "__Secure-OSID",
+)
+
+
+def _get_session_fingerprint(jar: Dict[str, str]) -> str:
+    return (
+        jar.get("__Secure-1PSID")
+        or jar.get("__Secure-3PSID")
+        or ""
+    ).strip()
+
+
+def get_web_cookie_session_fingerprint(cookie_str: str) -> str:
+    return _get_session_fingerprint(_parse_cookie_dict(cookie_str))
+
+
+def sync_shared_session_cookies(
+    accounts: List[Dict[str, Any]],
+    source_acc: Dict[str, Any],
+    updated_cookie: str,
+    reset_invalid: bool = False,
+    rotated_at: Optional[int] = None,
+) -> int:
+    """Propagate rotated session cookies to other accounts sharing the same __Secure-1PSID."""
+    src_jar = _parse_cookie_dict(updated_cookie)
+    src_fp = _get_session_fingerprint(src_jar)
+    if not src_fp:
+        return 0
+
+    src_id = source_acc.get("id")
+    synced = 0
+    for other in accounts:
+        if other is source_acc or (src_id and other.get("id") == src_id):
+            continue
+        other_raw = (other.get("web_cookie") or "").strip()
+        if not other_raw:
+            continue
+        other_jar = _parse_cookie_dict(other_raw)
+        if _get_session_fingerprint(other_jar) != src_fp:
+            continue
+
+        changed = False
+        for key in SHARED_SESSION_COOKIE_KEYS:
+            val = src_jar.get(key)
+            if val and other_jar.get(key) != val:
+                other_jar[key] = val
+                changed = True
+
+        if changed:
+            other["web_cookie"] = "; ".join(f"{k}={v}" for k, v in other_jar.items())
+            synced += 1
+        if rotated_at is not None:
+            other["web_cookie_rotated_at"] = int(rotated_at)
+        if reset_invalid and (changed or other.get("web_cookie_status") == "invalid"):
+            other["web_cookie_status"] = "valid"
+            other["web_cookie_error"] = None
+            other["web_cookie_invalid_at"] = None
+            other["web_fail_streak"] = 0
+            other["web_invalid_notified"] = False
+            if not changed:
+                synced += 1
+    return synced
+
+
+def _parse_cookie_dict(cookie_str: str) -> Dict[str, str]:
+    result: Dict[str, str] = {}
+    for part in (cookie_str or "").split(";"):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        k, _, v = part.partition("=")
+        k = k.strip()
+        if k:
+            result[k] = v.strip()
+    return result
+
+
+def _merge_set_cookies(cookie_str: str, set_cookie_headers: List[str]) -> str:
+    if not set_cookie_headers:
+        return cookie_str
+    jar = _parse_cookie_dict(cookie_str)
+    changed = False
+    for header in set_cookie_headers:
+        parts = [p.strip() for p in (header or "").split(";") if p.strip()]
+        if not parts or "=" not in parts[0]:
+            continue
+        # Skip deletion directives (Max-Age=0)
+        if any(p.lower() == "max-age=0" for p in parts[1:]):
+            continue
+        k, _, v = parts[0].partition("=")
+        k = k.strip()
+        v = v.strip()
+        if not k or not v:
+            continue
+        if k in jar or k.startswith("__Secure-1PSID") or k.startswith("__Secure-3PSID") or k in ("SIDCC", "NID", "OSID", "__Secure-OSID"):
+            if jar.get(k) != v:
+                jar[k] = v
+                changed = True
+    if not changed:
+        return cookie_str
+    return "; ".join(f"{k}={v}" for k, v in jar.items())
+
+
+async def rotate_google_cookies(
+    cookie: str,
+    client: Optional[Any] = None,
+) -> Tuple[str, bool]:
+    """Call accounts.google.com/RotateCookies to refresh __Secure-1PSIDTS / SIDCC.
+
+    Returns (merged_cookie, changed). Never raises on network or HTTP failures.
+    """
+    clean_cookie, _ = normalize_web_cookie_input(cookie)
+    if not clean_cookie:
+        return "", False
+
+    headers = {
+        "User-Agent": GEMINI_WEB_UA,
+        "Content-Type": "application/json",
+        "Origin": "https://accounts.google.com",
+        "Referer": "https://accounts.google.com/",
+        "Cookie": clean_cookie,
+    }
+
+    async def _do_post(http_client: Any) -> Tuple[str, bool]:
+        try:
+            resp = await http_client.post(
+                ROTATE_COOKIES_URL,
+                headers=headers,
+                content=ROTATE_COOKIES_BODY,
+                follow_redirects=False,
+            )
+        except Exception:
+            return clean_cookie, False
+
+        if resp.status_code != 200:
+            return clean_cookie, False
+
+        set_cookies: List[str] = []
+        for r in list(getattr(resp, "history", []) or []) + [resp]:
+            set_cookies.extend(r.headers.get_list("set-cookie"))
+        merged = _merge_set_cookies(clean_cookie, set_cookies)
+        return merged, (merged != clean_cookie)
+
+    if client is not None:
+        return await _do_post(client)
+
+    async with create_async_client(timeout=15.0) as owned_client:
+        return await _do_post(owned_client)
+
+
+def _check_httponly_cookies(cookie_str: str) -> None:
+    jar = _parse_cookie_dict(cookie_str)
+    if not jar:
+        raise CookieInvalidError(tr("Cookie 格式无效", "Invalid Cookie format"))
+    has_secure_psid = any(
+        k in jar for k in ("__Secure-1PSID", "__Secure-3PSID", "__Secure-1PSIDTS", "__Secure-3PSIDTS")
+    )
+    if not has_secure_psid:
+        raise CookieInvalidError(
+            tr(
+                "缺少 HttpOnly 登录态 Cookie（如 __Secure-1PSID），不能直接用控制台 document.cookie；"
+                "请按 F12 → Network → 点击任意 gemini.google.com 请求 → 复制请求头中的 Cookie（或直接右键 Copy as cURL 粘贴）",
+                "Missing HttpOnly auth cookies (e.g. __Secure-1PSID). Console document.cookie cannot read HttpOnly cookies; "
+                "please open DevTools -> Network -> click a gemini.google.com request -> copy the Request Header 'Cookie' (or paste Copy as cURL).",
+            )
+        )
+
+
+async def _fetch_gemini_web_single(
+    client: Any, clean_cookie: str, authuser: int
+) -> Tuple[Optional[Dict[str, Any]], str, str, List[str], int, str]:
+    idx = max(0, int(authuser or 0))
+    url = f"https://gemini.google.com/u/{idx}/usage?pageId=none"
+    headers = {
+        "User-Agent": GEMINI_WEB_UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Referer": "https://gemini.google.com/",
+        "Cookie": clean_cookie,
+    }
+    try:
+        resp = await client.get(url, headers=headers, follow_redirects=True)
+    except Exception as exc:
+        msg = str(exc).strip()
+        err_desc = f"{type(exc).__name__}: {msg}" if msg else type(exc).__name__
+        raise RuntimeError(f"gemini-web/usage: {err_desc}") from exc
+
+    final_url = str(resp.url)
+    set_cookies: List[str] = []
+    for r in list(resp.history) + [resp]:
+        set_cookies.extend(r.headers.get_list("set-cookie"))
+
+    if resp.status_code in (401, 403) or "accounts.google.com" in final_url:
+        raise CookieInvalidError(tr("Cookie 已失效或被重定向至登录页", "Cookie expired or redirected to sign-in"))
+    if resp.status_code != 200:
+        raise RuntimeError(f"HTTP {resp.status_code} (gemini.google.com/u/{idx}/usage)")
+
+    html = resp.text
+    try:
+        parsed = parse_gemini_web_usage_html(html)
+    except CookieInvalidError:
+        parsed = None
+    return parsed, html, final_url, set_cookies, resp.status_code, url
+
+
+async def _probe_gemini_web_candidates(
+    client: Any,
+    clean_cookie: str,
+    candidate_indices: List[int],
+    start_idx: int,
+    target_email: str,
+) -> Optional[Dict[str, Any]]:
+    fallback_result: Optional[Dict[str, Any]] = None
+    for idx in candidate_indices:
+        parsed, html, final_url, set_cookies, _, _ = await _fetch_gemini_web_single(
+            client, clean_cookie, idx
+        )
+        if parsed is None:
+            # If redirected to /usage without /u/N/, session is likely logged out; no need to probe further
+            if f"/u/{idx}/" not in final_url and "/usage" in final_url and idx > 0:
+                continue
+            if idx == start_idx and f"/u/{idx}/" not in final_url and idx == 0:
+                # Still try u/1 once in case u/0 is unauthenticated/default
+                continue
+            continue
+
+        updated_cookie = _merge_set_cookies(clean_cookie, set_cookies)
+        parsed["matched_authuser"] = idx
+        parsed["updated_cookie"] = updated_cookie
+
+        if not target_email:
+            return parsed
+
+        if target_email in (html or "").lower():
+            return parsed
+
+        if fallback_result is None:
+            fallback_result = parsed
+
+    return fallback_result
+
+
+async def fetch_gemini_web_quota(
+    cookie: str,
+    authuser: Optional[int] = None,
+    expected_email: Optional[str] = None,
+    allow_rotate: bool = True,
+) -> Dict[str, Any]:
+    clean_cookie, detected_idx = normalize_web_cookie_input(cookie, default_authuser=authuser)
+    if not clean_cookie:
+        raise CookieInvalidError(tr("Cookie 为空", "Cookie is empty"))
+    _check_httponly_cookies(clean_cookie)
+
+    start_idx = max(0, int(detected_idx or 0))
+    candidate_indices: List[int] = [start_idx]
+    for i in range(5):
+        if i not in candidate_indices:
+            candidate_indices.append(i)
+
+    target_email = (expected_email or "").strip().lower()
+
+    async with create_async_client(timeout=20.0) as client:
+        first_err: Optional[CookieInvalidError] = None
+        try:
+            res = await _probe_gemini_web_candidates(
+                client, clean_cookie, candidate_indices, start_idx, target_email
+            )
+        except CookieInvalidError as exc:
+            first_err = exc
+            res = None
+
+        if res is not None:
+            res.setdefault("cookie_rotated", False)
+            return res
+
+        # Fallback: try RotateCookies once to refresh short-lived __Secure-1PSIDTS
+        if allow_rotate:
+            rotated_cookie, rotated = await rotate_google_cookies(clean_cookie, client=client)
+            if rotated:
+                retry_res = await _probe_gemini_web_candidates(
+                    client, rotated_cookie, candidate_indices, start_idx, target_email
+                )
+                if retry_res is not None:
+                    retry_res["cookie_rotated"] = True
+                    return retry_res
+
+        if first_err is not None:
+            raise first_err
+
+    raise CookieInvalidError(
+        tr(
+            "未解析到 usage:0 数据，Cookie 可能已失效或已退出登录，请从 DevTools Network 重新复制完整 Cookie",
+            "Failed to parse usage:0 data; Cookie may have expired or signed out. Please re-copy full Cookie from DevTools Network.",
+        )
+    )

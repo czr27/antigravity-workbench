@@ -3,11 +3,14 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 KEY_FILE = "secure-account-storage.key"
 LEGACY_TOKEN_KEY_FILE = "account-token.key"
+_PROCESS_EXE_DIRS_CACHE: Tuple[float, List[Path]] = (0.0, [])
+_PROCESS_EXE_DIRS_TTL_SECONDS = 300.0
 
 
 def _aes_gcm_decrypt(key: bytes, nonce_b64: str, ciphertext_b64: str) -> bytes:
@@ -88,6 +91,11 @@ def _decode_account_json(root: Path, path: Path) -> Optional[Any]:
 
 
 def _process_exe_dirs() -> List[Path]:
+    global _PROCESS_EXE_DIRS_CACHE
+    now = time.time()
+    cached_ts, cached_dirs = _PROCESS_EXE_DIRS_CACHE
+    if cached_ts > 0 and (now - cached_ts) < _PROCESS_EXE_DIRS_TTL_SECONDS:
+        return list(cached_dirs)
     dirs: List[Path] = []
     if sys.platform == "win32":
         try:
@@ -110,6 +118,7 @@ def _process_exe_dirs() -> List[Path]:
                         dirs.append(exe_path.parent)
         except Exception:
             pass
+    _PROCESS_EXE_DIRS_CACHE = (now, list(dirs))
     return dirs
 
 
@@ -144,8 +153,8 @@ def _candidate_dirs() -> List[Path]:
     dirs.append(home / ".cockpit_tools_dev")
     dirs.append(home / ".antigravity_cockpit_dev")
 
-    # Fallback legacy / portable locations
-    dirs.extend(_process_exe_dirs())
+    # Fallback legacy / portable locations (check standard dirs first; only probe running
+    # cockpit-tools process via PowerShell if no standard data directory exists)
     appdata = os.environ.get("APPDATA")
     localappdata = os.environ.get("LOCALAPPDATA")
     for base in (appdata, localappdata):
@@ -169,6 +178,16 @@ def _candidate_dirs() -> List[Path]:
                     unique.append(d)
         except Exception:
             continue
+    if not unique:
+        for d in _process_exe_dirs():
+            try:
+                if d.exists() and d.is_dir():
+                    key = str(d.resolve()).lower()
+                    if key not in seen:
+                        seen.add(key)
+                        unique.append(d)
+            except Exception:
+                continue
     return unique
 
 

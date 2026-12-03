@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AGY" />
+  <meta name="theme-color" content="#ffffff" id="themeColorMeta" />
+  <title>Antigravity</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f7f8fa;
+      --surface: #ffffff;
+      --surface-alt: #f2f4f7;
+      --border: #eaedf2;
+      --text: #161823;
+      --text-secondary: #555b6e;
+      --text-muted: #8a90a2;
+      --primary: #2563eb;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --user-bubble: #eef4ff;
+      --user-text: #161823;
+      --green: #16a34a;
+      --green-soft: rgba(22, 163, 74, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --code-bg: #1b1f2a;
+      --code-text: #e6edf3;
+      --drawer-backdrop: rgba(15, 23, 42, 0.42);
+      --capsule-shadow: 0 2px 12px rgba(15, 23, 42, 0.07);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #111318;
+      --bg-subtle: #171a22;
+      --surface: #181b23;
+      --surface-alt: #222632;
+      --border: #2a2f3d;
+      --text: #f0f2f7;
+      --text-secondary: #a1a8ba;
+      --text-muted: #6f778c;
+      --primary: #4f8ff7;
+      --primary-soft: rgba(79, 143, 247, 0.16);
+      --user-bubble: #243452;
+      --user-text: #f0f4ff;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --code-bg: #0b0d12;
+      --code-text: #e6edf3;
+      --drawer-backdrop: rgba(0, 0, 0, 0.58);
+      --capsule-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15.5px;
+      line-height: 1.6;
+    }
+
+    /* Natural document flow: eliminates iOS Safari / WKWebView bottom gap */
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      min-height: 100vh;
+      background: var(--bg);
+    }
+
+    /* Sticky Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      padding: calc(8px + var(--safe-top)) 12px 8px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .top-center {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .top-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .top-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn:active { background: var(--surface-alt); }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+      animation: pulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Main Chat Stream (natural window scroll) */
+    .chat-scroll {
+      flex: 1;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: var(--bg);
+    }
+
+    .load-older-bar {
+      align-self: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.user .bubble {
+      max-width: 84%;
+      background: var(--user-bubble);
+      color: var(--user-text);
+      padding: 10px 14px;
+      border-radius: 18px 18px 4px 18px;
+      font-size: 15px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg-row.assistant { align-items: flex-start; }
+    .msg-row.assistant .bubble {
+      width: 100%;
+      padding: 2px 0;
+      color: var(--text);
+      font-size: 15.5px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+
+    .msg-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    .aux-details {
+      width: 100%;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .aux-details summary {
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .aux-details summary::-webkit-details-marker { display: none; }
+    .aux-body {
+      padding: 8px 12px 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .tool-item {
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      padding: 2px 0;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .tool-name { color: var(--primary); font-weight: 600; flex-shrink: 0; }
+
+    .checkpoint-div {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 600;
+      margin: 2px 0;
+    }
+    .checkpoint-div::before,
+    .checkpoint-div::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Markdown */
+    .md p { margin: 0 0 10px; }
+    .md p:last-child { margin-bottom: 0; }
+    .md h1, .md h2, .md h3 { margin: 12px 0 6px; font-size: 16px; font-weight: 700; line-height: 1.4; }
+    .md ul, .md ol { margin: 4px 0 10px; padding-left: 20px; }
+    .md li { margin: 3px 0; }
+    .md code {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--surface-alt);
+      padding: 1px 5px;
+      border-radius: 6px;
+    }
+    .md pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      overflow-x: auto;
+      margin: 8px 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .md pre code { background: transparent; padding: 0; color: inherit; }
+    .md a { color: var(--primary); text-decoration: none; }
+
+    /* Jump to bottom */
+    .jump-btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(68px + var(--safe-bottom));
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--capsule-shadow);
+      display: none;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 18;
+    }
+    .jump-btn.show { display: inline-flex; }
+
+    /* Sticky Read-Only Bottom Status Pill */
+    .chat-footer {
+      position: sticky;
+      bottom: 0;
+      flex-shrink: 0;
+      background: var(--bg);
+      padding: 8px 14px max(10px, var(--safe-bottom));
+      z-index: 20;
+    }
+
+    .footer-capsule {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 7px 10px 7px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--capsule-shadow);
+    }
+
+    .footer-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .footer-action-btn {
+      border: none;
+      background: var(--surface-alt);
+      color: var(--text);
+      border-radius: 999px;
+      height: 30px;
+      padding: 0 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .footer-action-btn:active { opacity: 0.72; }
+
+    /* Top-right Overflow Menu (...) */
+    .more-menu-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+    }
+    .more-menu-mask.open { display: block; }
+
+    .more-menu {
+      position: fixed;
+      top: calc(50px + var(--safe-top));
+      right: 12px;
+      width: 196px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+      z-index: 70;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .more-menu.open { display: flex; }
+
+    .more-item {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .more-item:active { background: var(--surface-alt); }
+    .more-item-val { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+
+    /* Left Slide-out Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--drawer-backdrop);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: min(84vw, 340px);
+      background: var(--surface);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-102%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: calc(12px + var(--safe-top)) 14px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .drawer-brand { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+    .drawer-search-row { padding: 10px 12px 6px; display: flex; gap: 6px; flex-shrink: 0; }
+
+    .drawer-input {
+      flex: 1;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      padding: 0 11px;
+      font-size: 15px;
+      outline: none;
+    }
+    .drawer-input:focus { border-color: var(--primary); }
+
+    .drawer-select {
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      padding: 0 8px;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .chips-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 12px 8px;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .chips-bar::-webkit-scrollbar { display: none; }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chip.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+
+    .drawer-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 8px 12px;
+    }
+
+    .conv-item { padding: 10px 11px; border-radius: 12px; margin-bottom: 4px; cursor: pointer; }
+    .conv-item:active { background: var(--surface-alt); }
+    .conv-item.active { background: var(--primary-soft); }
+
+    .conv-item-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.35;
+    }
+    .conv-item-title span.t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .conv-item-meta {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Quota Accordion at bottom of drawer */
+    .drawer-quota {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--bg-subtle);
+      padding: 8px 12px max(10px, var(--safe-bottom));
+    }
+
+    .quota-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    .quota-body { display: none; margin-top: 8px; max-height: 200px; overflow-y: auto; }
+    .quota-body.open { display: block; }
+
+    .q-acc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .q-row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
+    .q-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--surface-alt); overflow: hidden; }
+    .q-bar > div { height: 100%; border-radius: 999px; }
+
+    .empty-state { text-align: center; color: var(--text-muted); padding: 48px 20px; font-size: 14px; }
+
+    /* Modal & Toast */
+    .m-modal-mask {
+      position: fixed;
+      inset: 0;
+      background: var(--drawer-backdrop);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .m-modal-mask.open { display: flex; }
+
+    .m-modal {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 16px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .m-modal-title { font-size: 16px; font-weight: 700; margin-bottom: 10px; color: var(--text); }
+    .m-modal-body { font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); margin-bottom: 14px; word-break: break-word; }
+    .m-modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    .m-btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .m-btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .m-btn:disabled { opacity: 0.6; }
+
+    .set-field { margin-bottom: 12px; }
+    .set-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; }
+    .set-select {
+      width: 100%;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .set-check-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; font-size: 13.5px; color: var(--text); }
+
+    .m-toast {
+      position: fixed;
+      left: 50%;
+      top: calc(16px + var(--safe-top));
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(22, 24, 35, 0.92);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      max-width: 88vw;
+      text-align: center;
+    }
+    .m-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="icon-btn" onclick="openDrawer()" aria-label="打开会话列表" style="font-size:19px">☰</button>
+      <div class="top-center" onclick="openDrawer()">
+        <div class="top-title-row">
+          <span id="topPulse" class="pulse-dot" style="display:none"></span>
+          <span class="top-title" id="chatTitle">Antigravity</span>
+        </div>
+        <div class="top-sub" id="chatSub">点击左上角切换项目与会话</div>
+      </div>
+      <button class="icon-btn" id="moreMenuBtn" onclick="toggleMoreMenu()" aria-label="更多选项" style="font-size:20px;letter-spacing:1px">⋯</button>
+    </header>
+
+    <!-- Overflow Menu (...) -->
+    <div id="moreMenuMask" class="more-menu-mask" onclick="closeMoreMenu()"></div>
+    <div id="moreMenu" class="more-menu">
+      <button class="more-item" onclick="toggleShowAux(); closeMoreMenu();">
+        <span>🔧 思考与工具</span>
+        <span id="menuAuxState" class="more-item-val">关</span>
+      </button>
+      <button class="more-item" onclick="toggleTheme(); closeMoreMenu();">
+        <span>◐ 外观主题</span>
+        <span id="menuThemeState" class="more-item-val">浅色</span>
+      </button>
+      <button class="more-item" onclick="openSettingsModal(); closeMoreMenu();">
+        <span>⚙️ 移动端设置</span>
+        <span class="more-item-val">›</span>
+      </button>
+      <button class="more-item" onclick="location.href='/?view=pc'">
+        <span>🖥️ PC 桌面版</span>
+        <span class="more-item-val">↗</span>
+      </button>
+    </div>
+
+    <!-- Main Chat Canvas -->
+    <main id="chatScroll" class="chat-scroll">
+      <div class="empty-state">正在加载最近会话...</div>
+    </main>
+
+    <button id="jumpBtn" class="jump-btn" onclick="scrollChatToBottom(true)">↓ 最新消息</button>
+
+    <!-- Read-Only Live Sync Bottom Pill -->
+    <footer class="chat-footer">
+      <div class="footer-capsule">
+        <div class="footer-status">
+          <span id="footerDot" class="pulse-dot" style="display:none"></span>
+          <span id="footerText">只读实时同步 · 每 2.5s 检查更新</span>
+        </div>
+        <button class="footer-action-btn" onclick="forceSyncCurrent()">刷新</button>
+      </div>
+    </footer>
+
+    <!-- Slide-out Left Drawer -->
+    <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+    <aside id="drawer" class="drawer">
+      <div class="drawer-head">
+        <div class="drawer-brand">
+          <span>Antigravity</span>
+          <span id="drawerRunningPill" style="font-size:11.5px;color:var(--green);font-weight:600"></span>
+        </div>
+        <button class="icon-btn" onclick="loadProjectsAndChats(false)" title="刷新列表">↻</button>
+      </div>
+
+      <div class="drawer-search-row">
+        <input id="searchInput" class="drawer-input" type="search" placeholder="搜索会话 / 项目..." oninput="onSearchInput()" />
+        <select id="archiveFilter" class="drawer-select" onchange="loadProjectsAndChats(false)">
+          <option value="active" selected>活跃</option>
+          <option value="all">全部</option>
+          <option value="archived">归档</option>
+        </select>
+      </div>
+
+      <div id="projectChips" class="chips-bar"></div>
+      <div id="convList" class="drawer-list"></div>
+
+      <!-- Collapsible Quota & Account Switch -->
+      <div class="drawer-quota">
+        <div class="quota-toggle" onclick="toggleQuotaPanel()">
+          <span>📊 账号配额</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span id="quotaBrief" style="font-size:11.5px;color:var(--text-muted);font-family:var(--mono)"></span>
+            <button class="footer-action-btn" style="height:24px;padding:0 8px;font-size:11px" onclick="event.stopPropagation(); refreshQuotasMobile(this)">刷新</button>
+          </div>
+        </div>
+        <div id="quotaBody" class="quota-body"></div>
+      </div>
+    </aside>
+
+    <!-- Account Switch Confirm Modal -->
+    <div id="switchModal" class="m-modal-mask" onclick="if (event.target === this) closeSwitchModal()">
+      <div class="m-modal">
+        <div class="m-modal-title">确认切换账号</div>
+        <div id="switchModalBody" class="m-modal-body"></div>
+        <div class="m-modal-actions">
+          <button type="button" class="m-btn" onclick="closeSwitchModal()">取消</button>
+          <button type="button" class="m-btn primary" id="switchConfirmBtn" onclick="confirmSwitchAccount()">切换并重启</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Settings Modal -->
+    <div id="settingsModal" class="m-modal-mask" onclick="if (event.target === this) closeSettingsModal()">
+      <div class="m-modal">
+        <div class="m-modal-title">⚙️ 移动端设置</div>
+        <div class="m-modal-body">
+          <div class="set-field">
+            <label class="set-label" for="setTheme">外观主题</label>
+            <select id="setTheme" class="set-select">
+              <option value="system">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+          </div>
+          <label class="set-check-row">
+            <span>默认展开思考过程与工具调用</span>
+            <input id="setShowAux" type="checkbox" style="width:18px;height:18px" />
+          </label>
+        </div>
+        <div class="m-modal-actions">
+          <button type="button" class="m-btn" onclick="closeSettingsModal()">取消</button>
+          <button type="button" class="m-btn primary" onclick="saveMobileSettings()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="mToast" class="m-toast"></div>
+  </div>
+
+  <script>
+    // ===== Theme =====
+    function applyTheme(t) {
+      let resolved = t;
+      if (t === 'system') {
+        resolved = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
+      localStorage.setItem('agy_m_theme', t);
+      const meta = document.getElementById('themeColorMeta');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#111318' : '#ffffff');
+      const lbl = document.getElementById('menuThemeState');
+      if (lbl) lbl.textContent = resolved === 'dark' ? '深色' : '浅色';
+    }
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'light';
+      applyTheme(cur === 'dark' ? 'light' : 'dark');
+    }
+    (function initTheme() {
+      applyTheme(localStorage.getItem('agy_m_theme') || 'system');
+    })();
+
+    // ===== Local Cache (Instant Open, LRU capped) =====
+    const CACHE_PREFIX = 'agw_chat_v2_';
+    const CACHE_INDEX_KEY = 'agw_chat_idx_v2';
+    const MAX_CACHED_CONVS = 15;
+    const MAX_CACHED_ITEMS = 60;
+
+    function readChatCache(cid) {
+      try {
+        const raw = localStorage.getItem(CACHE_PREFIX + cid);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function writeChatCache(cid, data) {
+      try {
+        const compact = {
+          title: data.title || '',
+          project_name: data.project_name || '',
+          status: data.status || 'idle',
+          oldest_line: data.oldest_line,
+          next_since: data.next_since,
+          has_more: Boolean(data.has_more),
+          items: (data.items || []).slice(-MAX_CACHED_ITEMS),
+          saved_at: Date.now(),
+        };
+        localStorage.setItem(CACHE_PREFIX + cid, JSON.stringify(compact));
+        let idx = [];
+        try { idx = JSON.parse(localStorage.getItem(CACHE_INDEX_KEY) || '[]'); } catch (e) {}
+        idx = [cid, ...idx.filter(x => x !== cid)];
+        while (idx.length > MAX_CACHED_CONVS) {
+          localStorage.removeItem(CACHE_PREFIX + idx.pop());
+        }
+        localStorage.setItem(CACHE_INDEX_KEY, JSON.stringify(idx));
+      } catch (e) {}
+    }
+
+    // ===== State =====
+    let selectedProjectId = '__all__';
+    let cachedProjects = [];
+    let cachedConvs = [];
+    let searchTimer = null;
+
+    let openConvId = localStorage.getItem('agy_m_last_cid') || null;
+    let openConvProject = '';
+    let chatItems = [];
+    let chatOldestLine = -1;
+    let chatNextSince = -1;
+    let chatHasMore = false;
+    let loadingOlder = false;
+    let syncInFlight = false;
+    let showAux = localStorage.getItem('agy_m_aux') === '1';
+    let isNearBottom = true;
+    let mobileSettings = { show_aux: false, theme: 'system' };
+
+    function syncAuxBtn() {
+      const st = document.getElementById('menuAuxState');
+      if (st) st.textContent = showAux ? '开' : '关';
+    }
+    syncAuxBtn();
+
+    function toggleShowAux() {
+      showAux = !showAux;
+      localStorage.setItem('agy_m_aux', showAux ? '1' : '0');
+      syncAuxBtn();
+      renderChatItems(false);
+    }
+
+    function toggleMoreMenu() {
+      const menu = document.getElementById('moreMenu');
+      const mask = document.getElementById('moreMenuMask');
+      const opening = !menu.classList.contains('open');
+      syncAuxBtn();
+      const curTheme = document.documentElement.getAttribute('data-theme') || 'light';
+      const tl = document.getElementById('menuThemeState');
+      if (tl) tl.textContent = curTheme === 'dark' ? '深色' : '浅色';
+      menu.classList.toggle('open', opening);
+      mask.classList.toggle('open', opening);
+    }
+    function closeMoreMenu() {
+      document.getElementById('moreMenu').classList.remove('open');
+      document.getElementById('moreMenuMask').classList.remove('open');
+    }
+
+    // ===== Drawer + Edge Swipe =====
+    function openDrawer() {
+      document.getElementById('drawerBackdrop').classList.add('open');
+      document.getElementById('drawer').classList.add('open');
+      loadProjectsAndChats(false);
+    }
+    function closeDrawer() {
+      document.getElementById('drawerBackdrop').classList.remove('open');
+      document.getElementById('drawer').classList.remove('open');
+    }
+
+    let touchStartX = 0, touchStartY = 0;
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+      if (touchStartX < 36 && dx > 60 && dy < 50) openDrawer();
+    }, { passive: true });
+
+    // ===== Helpers =====
+    async function api(path, opts = {}) {
+      const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...opts });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtTok(n) {
+      const v = Number(n || 0);
+      if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+      if (v >= 1e6) return (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return (v / 1e3).toFixed(1) + 'K';
+      return String(v);
+    }
+
+    function fmtRelTime(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+      if (diff < 60) return '刚刚';
+      if (diff < 3600) return `${Math.floor(diff / 60)}分前`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}时前`;
+      return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtClock(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function renderMarkdown(raw) {
+      if (!raw) return '';
+      const codeBlocks = [];
+      let text = String(raw).replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${escapeHtml(code.replace(/\n$/, ''))}</code></pre>`);
+        return `@@CODEBLOCK_${idx}@@`;
+      });
+      text = escapeHtml(text);
+      text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+      text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      const lines = text.split('\n');
+      const out = [];
+      let inUl = false;
+      for (const ln of lines) {
+        if (/^@@CODEBLOCK_\d+@@$/.test(ln.trim())) {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          out.push(ln.trim());
+          continue;
+        }
+        const hMatch = ln.match(/^(#{1,3})\s+(.+)$/);
+        if (hMatch) {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          out.push(`<h${hMatch[1].length}>${hMatch[2]}</h${hMatch[1].length}>`);
+          continue;
+        }
+        const liMatch = ln.match(/^\s*[-*]\s+(.+)$/);
+        if (liMatch) {
+          if (!inUl) { out.push('<ul>'); inUl = true; }
+          out.push(`<li>${liMatch[1]}</li>`);
+          continue;
+        }
+        if (inUl) { out.push('</ul>'); inUl = false; }
+        if (ln.trim() !== '') out.push(`<p>${ln}</p>`);
+      }
+      if (inUl) out.push('</ul>');
+      return out.join('').replace(/@@CODEBLOCK_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)] || '');
+    }
+
+    // ===== Settings =====
+    async function loadMobileSettings() {
+      try {
+        const s = await api('/api/mobile/settings');
+        mobileSettings = { ...mobileSettings, ...s };
+        if (localStorage.getItem('agy_m_aux') === null) {
+          showAux = Boolean(mobileSettings.show_aux);
+          syncAuxBtn();
+        }
+        if (mobileSettings.theme) applyTheme(mobileSettings.theme);
+      } catch (e) {}
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setTheme').value = mobileSettings.theme || 'system';
+      document.getElementById('setShowAux').checked = Boolean(mobileSettings.show_aux);
+      document.getElementById('settingsModal').classList.add('open');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+    async function saveMobileSettings() {
+      const payload = {
+        theme: document.getElementById('setTheme').value,
+        show_aux: document.getElementById('setShowAux').checked,
+      };
+      try {
+        const saved = await api('/api/mobile/settings', { method: 'POST', body: JSON.stringify(payload) });
+        mobileSettings = { ...mobileSettings, ...saved };
+        showAux = Boolean(mobileSettings.show_aux);
+        localStorage.setItem('agy_m_aux', showAux ? '1' : '0');
+        syncAuxBtn();
+        applyTheme(mobileSettings.theme || 'system');
+        renderChatItems(false);
+        closeSettingsModal();
+        showToast('设置已保存');
+      } catch (e) {
+        showToast('保存失败: ' + e.message);
+      }
+    }
+
+    // ===== Projects & Conversations =====
+    function onSearchInput() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => loadProjectsAndChats(false), 220);
+    }
+
+    async function loadProjectsAndChats(autoSelectIfEmpty) {
+      try {
+        const archiveMode = document.getElementById('archiveFilter').value;
+        const kw = document.getElementById('searchInput').value.trim();
+        const qs = new URLSearchParams();
+        qs.set('include_archived', archiveMode === 'active' ? 'false' : 'true');
+        if (kw) qs.set('keyword', kw);
+        if (selectedProjectId && selectedProjectId !== '__all__') qs.set('project_id', selectedProjectId);
+
+        const data = await api('/api/projects-conversations?' + qs.toString());
+        cachedProjects = (data.projects || []).filter(p => !p.hidden);
+        let convs = data.conversations || [];
+        if (archiveMode === 'archived') convs = convs.filter(c => c.archived);
+        cachedConvs = convs;
+
+        const running = (data.stats && data.stats.running) || 0;
+        document.getElementById('drawerRunningPill').textContent = running > 0 ? `● ${running} 运行中` : '';
+
+        renderProjectChips(data.stats || {});
+        renderConvList();
+
+        if (autoSelectIfEmpty) {
+          const validLast = openConvId && cachedConvs.some(c => c.conversation_id === openConvId);
+          if (validLast) {
+            const found = cachedConvs.find(c => c.conversation_id === openConvId);
+            openChat(found.conversation_id, found.title, found.project_name);
+          } else if (cachedConvs.length) {
+            openChat(cachedConvs[0].conversation_id, cachedConvs[0].title, cachedConvs[0].project_name);
+          } else {
+            document.getElementById('chatScroll').innerHTML = '<div class="empty-state">暂无活跃会话，点左上角 ☰ 查看全部</div>';
+          }
+        }
+      } catch (e) {
+        if (!cachedConvs.length) {
+          document.getElementById('convList').innerHTML = `<div class="empty-state">加载列表失败: ${escapeHtml(e.message)}</div>`;
+        }
+      }
+    }
+
+    function renderProjectChips(stats) {
+      const bar = document.getElementById('projectChips');
+      const items = [
+        `<button class="chip ${selectedProjectId === '__all__' ? 'active' : ''}" onclick="selectProject('__all__')">全部 ${stats.active || 0}</button>`
+      ];
+      for (const p of cachedProjects) {
+        const act = selectedProjectId === p.project_id ? 'active' : '';
+        const dot = p.running_count > 0 ? '<span class="pulse-dot"></span>' : '';
+        items.push(`<button class="chip ${act}" onclick="selectProject('${escapeHtml(p.project_id)}')">${dot}${escapeHtml(p.name)}</button>`);
+      }
+      bar.innerHTML = items.join('');
+    }
+
+    function selectProject(pid) {
+      selectedProjectId = pid;
+      loadProjectsAndChats(false);
+    }
+
+    function renderConvList() {
+      const box = document.getElementById('convList');
+      if (!cachedConvs.length) {
+        box.innerHTML = '<div class="empty-state">暂无匹配会话</div>';
+        return;
+      }
+      box.innerHTML = cachedConvs.map(c => {
+        const active = c.conversation_id === openConvId ? 'active' : '';
+        const dot = (c.status === 'running' && !c.archived) ? '<span class="pulse-dot"></span>' : '';
+        const tok = c.total_tokens > 0 ? fmtTok(c.total_tokens) : '';
+        const hit = (c.avg_cache_hit_rate !== null && c.avg_cache_hit_rate !== undefined) ? `${c.avg_cache_hit_rate}%` : '';
+        return `
+          <div class="conv-item ${active}" onclick="pickConversation('${escapeHtml(c.conversation_id)}')">
+            <div class="conv-item-title">${dot}<span class="t">${escapeHtml(c.title)}</span></div>
+            <div class="conv-item-meta">
+              <span>${escapeHtml(c.project_name)}</span>
+              ${tok ? `<span>${tok}</span>` : ''}
+              ${hit ? `<span>${hit}</span>` : ''}
+              <span style="margin-left:auto">${escapeHtml(fmtRelTime(c.last_modified_time))}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pickConversation(cid) {
+      const found = cachedConvs.find(c => c.conversation_id === cid);
+      closeDrawer();
+      openChat(cid, found ? found.title : '', found ? found.project_name : '');
+    }
+
+    // ===== Chat Viewer (Local Cache + Last 50 + Scroll-up Pagination + Live Poll) =====
+    function updateChatHeader(title, projName, status) {
+      if (title) document.getElementById('chatTitle').textContent = title;
+      if (projName) openConvProject = projName;
+      const isRun = status === 'running';
+      document.getElementById('topPulse').style.display = isRun ? 'inline-block' : 'none';
+      document.getElementById('footerDot').style.display = isRun ? 'inline-block' : 'none';
+      const subParts = [];
+      if (openConvProject) subParts.push(openConvProject);
+      subParts.push(isRun ? '电脑端运行中' : '空闲 · 只读同步');
+      document.getElementById('chatSub').textContent = subParts.join(' · ');
+      document.getElementById('footerText').textContent = isRun
+        ? '电脑端正在回复，实时同步中...'
+        : '只读实时同步 · 每 2.5s 检查更新';
+    }
+
+    async function openChat(cid, titleHint, projHint) {
+      openConvId = cid;
+      localStorage.setItem('agy_m_last_cid', cid);
+      openConvProject = projHint || '';
+      chatItems = [];
+      chatOldestLine = -1;
+      chatNextSince = -1;
+      chatHasMore = false;
+      loadingOlder = false;
+      isNearBottom = true;
+      renderConvList();
+
+      const cached = readChatCache(cid);
+      if (cached && Array.isArray(cached.items) && cached.items.length) {
+        chatItems = cached.items;
+        chatOldestLine = cached.oldest_line ?? -1;
+        chatNextSince = cached.next_since ?? -1;
+        chatHasMore = Boolean(cached.has_more);
+        updateChatHeader(titleHint || cached.title, projHint || cached.project_name, cached.status);
+        renderChatItems(true);
+      } else {
+        updateChatHeader(titleHint || '加载中...', projHint, 'idle');
+        document.getElementById('chatScroll').innerHTML = '<div class="empty-state">正在加载最近 50 条记录...</div>';
+      }
+
+      try {
+        const data = await api(`/api/mobile/conversations/${encodeURIComponent(cid)}/feed?limit=50`);
+        if (openConvId !== cid) return;
+        chatItems = data.items || [];
+        chatOldestLine = data.oldest_line ?? -1;
+        chatNextSince = data.next_since ?? -1;
+        chatHasMore = Boolean(data.has_more);
+        updateChatHeader(data.title || titleHint, openConvProject, data.status);
+        renderChatItems(true);
+        writeChatCache(cid, { ...data, project_name: openConvProject });
+      } catch (err) {
+        if (openConvId === cid && !chatItems.length) {
+          document.getElementById('chatScroll').innerHTML = `<div class="empty-state">加载失败: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    async function loadOlderMessages() {
+      if (!openConvId || !chatHasMore || loadingOlder || chatOldestLine <= 0) return;
+      loadingOlder = true;
+      const cid = openConvId;
+      const btn = document.getElementById('loadOlderBtn');
+      if (btn) btn.textContent = '加载更早记录中...';
+
+      const prevHeight = document.documentElement.scrollHeight;
+      const prevTop = window.scrollY || document.documentElement.scrollTop || 0;
+
+      try {
+        const data = await api(`/api/mobile/conversations/${encodeURIComponent(cid)}/feed?before_line=${chatOldestLine}&limit=50`);
+        if (openConvId !== cid) return;
+        const older = data.items || [];
+        chatHasMore = Boolean(data.has_more);
+        if (older.length) {
+          chatOldestLine = data.oldest_line ?? older[0].line_index;
+          const existingSet = new Set(chatItems.map(x => x.line_index));
+          const uniqueOlder = older.filter(x => !existingSet.has(x.line_index));
+          chatItems = [...uniqueOlder, ...chatItems];
+          renderChatItems(false);
+          window.scrollTo(0, prevTop + (document.documentElement.scrollHeight - prevHeight));
+        } else {
+          chatHasMore = false;
+          renderChatItems(false);
+        }
+      } catch (e) {
+        if (btn) btn.textContent = '加载失败，点此重试';
+      } finally {
+        loadingOlder = false;
+      }
+    }
+
+    async function pollCurrentChatDelta() {
+      if (!openConvId || syncInFlight || document.hidden) return;
+      syncInFlight = true;
+      const cid = openConvId;
+      try {
+        const url = chatNextSince >= 0
+          ? `/api/mobile/conversations/${encodeURIComponent(cid)}/feed?since_line=${chatNextSince}&limit=0`
+          : `/api/mobile/conversations/${encodeURIComponent(cid)}/feed?limit=50`;
+        const data = await api(url);
+        if (openConvId !== cid) return;
+
+        updateChatHeader(data.title, openConvProject, data.status);
+        const incoming = data.items || [];
+        if (chatNextSince < 0) {
+          chatItems = incoming;
+          chatOldestLine = data.oldest_line ?? -1;
+          chatHasMore = Boolean(data.has_more);
+          chatNextSince = data.next_since ?? -1;
+          renderChatItems(true);
+        } else if (incoming.length) {
+          const existingSet = new Set(chatItems.map(x => x.line_index));
+          const fresh = incoming.filter(x => !existingSet.has(x.line_index));
+          chatNextSince = data.next_since ?? chatNextSince;
+          if (fresh.length) {
+            chatItems.push(...fresh);
+            renderChatItems(isNearBottom);
+            if (!isNearBottom) document.getElementById('jumpBtn').classList.add('show');
+          }
+        } else if (typeof data.next_since === 'number' && data.next_since > chatNextSince) {
+          chatNextSince = data.next_since;
+        }
+
+        writeChatCache(cid, {
+          title: data.title,
+          project_name: openConvProject,
+          status: data.status,
+          oldest_line: chatOldestLine,
+          next_since: chatNextSince,
+          has_more: chatHasMore,
+          items: chatItems,
+        });
+      } catch (e) {
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    function forceSyncCurrent() {
+      if (openConvId) pollCurrentChatDelta();
+      loadProjectsAndChats(false);
+    }
+
+    function renderChatItems(scrollBottom) {
+      const box = document.getElementById('chatScroll');
+      if (!chatItems.length) {
+        box.innerHTML = '<div class="empty-state">暂无对话内容</div>';
+        return;
+      }
+
+      const parts = [];
+      if (chatHasMore) {
+        parts.push(`<button id="loadOlderBtn" class="load-older-bar" onclick="loadOlderMessages()">↑ 加载更早的 50 条记录</button>`);
+      }
+
+      for (const item of chatItems) {
+        if (item.role === 'user') {
+          parts.push(`
+            <div class="msg-row user">
+              <div class="bubble">${escapeHtml(item.content)}</div>
+              ${item.created_at ? `<div class="msg-meta">${escapeHtml(fmtClock(item.created_at))}</div>` : ''}
+            </div>
+          `);
+        } else if (item.role === 'checkpoint') {
+          parts.push(`<div class="checkpoint-div">上下文压缩 · Step ${item.step_index}</div>`);
+        } else if (item.role === 'assistant') {
+          const hasText = Boolean(item.content && item.content.trim());
+          const hasThinking = Boolean(item.thinking && item.thinking.trim());
+          const tcs = Array.isArray(item.tool_calls) ? item.tool_calls : [];
+          if (!hasText && !showAux) continue;
+
+          let auxHtml = '';
+          if (showAux && hasThinking) {
+            auxHtml += `
+              <details class="aux-details">
+                <summary><span>💭 思考过程</span><span>${item.thinking.length} 字</span></summary>
+                <div class="aux-body">${escapeHtml(item.thinking)}</div>
+              </details>
+            `;
+          }
+          if (showAux && tcs.length) {
+            const list = tcs.map(tc =>
+              `<div class="tool-item"><span class="tool-name">${escapeHtml(tc.name)}</span><span>${escapeHtml(tc.summary || '')}</span></div>`
+            ).join('');
+            auxHtml += `
+              <details class="aux-details">
+                <summary><span>🔧 工具调用 (${tcs.length})</span><span>展开</span></summary>
+                <div class="aux-body">${list}</div>
+              </details>
+            `;
+          }
+          const bodyHtml = hasText ? `<div class="bubble md">${renderMarkdown(item.content)}</div>` : '';
+          const metaParts = [];
+          if (item.model) metaParts.push(item.model);
+          if (item.output_tokens) metaParts.push(`out ${item.output_tokens}`);
+          if (item.created_at) metaParts.push(fmtClock(item.created_at));
+
+          parts.push(`
+            <div class="msg-row assistant">
+              ${auxHtml}
+              ${bodyHtml}
+              ${hasText && metaParts.length ? `<div class="msg-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+            </div>
+          `);
+        }
+      }
+
+      box.innerHTML = parts.length
+        ? parts.join('')
+        : '<div class="empty-state">最近 50 步均为工具调用，点右上角 ⋯ 开启“思考与工具”可查看</div>';
+      if (scrollBottom) scrollChatToBottom(false);
+    }
+
+    function onWindowScroll() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+      const docH = document.documentElement.scrollHeight;
+      const winH = window.innerHeight || document.documentElement.clientHeight;
+      const gap = docH - scrollTop - winH;
+      isNearBottom = gap < 110;
+      if (isNearBottom) document.getElementById('jumpBtn').classList.remove('show');
+      if (scrollTop < 100 && chatHasMore && !loadingOlder) {
+        loadOlderMessages();
+      }
+    }
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+
+    function scrollChatToBottom(smooth) {
+      requestAnimationFrame(() => {
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: smooth ? 'smooth' : 'auto',
+        });
+      });
+      isNearBottom = true;
+      document.getElementById('jumpBtn').classList.remove('show');
+    }
+
+    // ===== Quota & Account Switch in Drawer =====
+    function toggleQuotaPanel() {
+      const body = document.getElementById('quotaBody');
+      body.classList.toggle('open');
+      if (body.classList.contains('open')) loadQuotaMobile();
+    }
+
+    async function loadQuotaMobile() {
+      try {
+        const [state, agStatus] = await Promise.all([
+          api('/api/state'),
+          api('/api/antigravity/status').catch(() => ({})),
+        ]);
+        const activeId = agStatus && agStatus.active_account_id ? String(agStatus.active_account_id) : '';
+        const seriesKeys = ['gemini:5h', 'gemini:weekly', 'claude:5h', 'claude:weekly'];
+        let accounts = (state.accounts || []).filter(a => {
+          if (!a || a.enabled === false || a.last_error) return false;
+          const b = (a.quota && a.quota.buckets) || {};
+          return seriesKeys.some(k => b[k] !== null && b[k] !== undefined);
+        });
+        accounts.sort((a, b) => (a.id === activeId ? -1 : (b.id === activeId ? 1 : 0)));
+
+        if (!accounts.length) {
+          document.getElementById('quotaBrief').textContent = '无有效账号';
+          document.getElementById('quotaBody').innerHTML = '<div style="font-size:12px;color:var(--text-muted)">暂无有效账号配额</div>';
+          return;
+        }
+        const firstB = (accounts[0].quota && accounts[0].quota.buckets) || {};
+        document.getElementById('quotaBrief').textContent = `G:${firstB['gemini:5h'] ?? '--'}% C:${firstB['claude:5h'] ?? '--'}%`;
+
+        const series = [
+          { key: 'gemini:5h', label: 'G5h', color: '#60a5fa' },
+          { key: 'gemini:weekly', label: 'G周', color: '#0066cc' },
+          { key: 'claude:5h', label: 'C5h', color: '#fb923c' },
+          { key: 'claude:weekly', label: 'C周', color: '#ea580c' },
+        ];
+        document.getElementById('quotaBody').innerHTML = accounts.map(a => {
+          const isCurrent = activeId && a.id === activeId;
+          const rightAction = isCurrent
+            ? '<span style="background:var(--green-soft);color:var(--green);font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;flex-shrink:0">当前</span>'
+            : `<button class="footer-action-btn" style="height:22px;padding:0 8px;font-size:11px;background:var(--primary-soft);color:var(--primary)" onclick="event.stopPropagation(); promptSwitchAccount('${escapeHtml(a.id)}', '${escapeHtml(a.email).replace(/'/g, '&#39;')}')">切换</button>`;
+          const b = (a.quota && a.quota.buckets) || {};
+          const rows = series.map(s => {
+            const v = b[s.key];
+            const pct = (v !== null && v !== undefined) ? Math.max(0, Math.min(100, Number(v))) : 0;
+            return `
+              <div class="q-row">
+                <span style="width:30px;color:var(--text-muted);font-family:var(--mono)">${s.label}</span>
+                <div class="q-bar"><div style="width:${pct}%;background:${s.color}"></div></div>
+                <span style="width:32px;text-align:right;font-family:var(--mono)">${v ?? '--'}%</span>
+              </div>
+            `;
+          }).join('');
+          const borderStyle = isCurrent ? 'border-color:var(--green);' : '';
+          return `
+            <div class="q-acc" style="${borderStyle}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(a.email)}</div>
+                ${rightAction}
+              </div>
+              ${rows}
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    let pendingSwitchAcc = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('mToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function promptSwitchAccount(accId, email) {
+      pendingSwitchAcc = { id: accId, email };
+      document.getElementById('switchModalBody').innerHTML =
+        `确定将电脑端 Antigravity 切换到：<br/><strong style="color:var(--text)">${escapeHtml(email)}</strong><br/><br/>此操作会自动关闭并重启电脑端 Antigravity 客户端，正在进行的回复可能会被中断。`;
+      const btn = document.getElementById('switchConfirmBtn');
+      btn.disabled = false;
+      btn.textContent = '切换并重启';
+      document.getElementById('switchModal').classList.add('open');
+    }
+
+    function closeSwitchModal() {
+      pendingSwitchAcc = null;
+      document.getElementById('switchModal').classList.remove('open');
+    }
+
+    async function confirmSwitchAccount() {
+      if (!pendingSwitchAcc) return;
+      const target = pendingSwitchAcc;
+      const btn = document.getElementById('switchConfirmBtn');
+      btn.disabled = true;
+      btn.textContent = '切换中...';
+      try {
+        await api(`/api/accounts/${encodeURIComponent(target.id)}/switch`, {
+          method: 'POST',
+          body: JSON.stringify({ restart: true }),
+        });
+        closeSwitchModal();
+        showToast(`已切换到 ${target.email} 并重启电脑端`);
+        await loadQuotaMobile();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '切换并重启';
+        showToast('切换失败: ' + (e.message || '未知错误'));
+      }
+    }
+
+    async function refreshQuotasMobile(btn) {
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        await api('/api/quotas/refresh', { method: 'POST' });
+        await loadQuotaMobile();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '刷新';
+      }
+    }
+
+    // ===== Boot =====
+    loadMobileSettings();
+    loadProjectsAndChats(true);
+    loadQuotaMobile();
+    setInterval(() => pollCurrentChatDelta(), 2500);
+    setInterval(() => {
+      if (!document.hidden) loadProjectsAndChats(false);
+    }, 8000);
+  </script>
+</body>
+</html>

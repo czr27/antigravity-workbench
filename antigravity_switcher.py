@@ -317,17 +317,134 @@ def launch_antigravity(exe_path: str) -> int:
                 f"Antigravity executable not found: {exe_path}",
             )
         )
+    # Strip inherited Electron / Antigravity runtime env vars so the relaunched GUI starts cleanly
+    clean_env = {
+        k: v
+        for k, v in os.environ.items()
+        if k.upper() != "ELECTRON_RUN_AS_NODE" and not k.upper().startswith("ANTIGRAVITY_")
+    }
     creationflags = 0
     if sys.platform == "win32":
         creationflags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     proc = subprocess.Popen(
         [exe_path],
         cwd=str(Path(exe_path).parent),
+        env=clean_env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        close_fds=True,
         creationflags=creationflags,
     )
+    if sys.platform == "win32":
+        time.sleep(1.2)
+        if not detect_running_antigravity_processes():
+            try:
+                os.startfile(exe_path)
+            except Exception:
+                pass
     return int(proc.pid)
+
+
+def _find_antigravity_hwnds() -> List[Tuple[int, bool, bool]]:
+    """Return list of (hwnd, is_visible, is_minimized) for Antigravity.exe windows."""
+    if sys.platform != "win32":
+        return []
+    pids = set()
+    for p in detect_running_antigravity_processes():
+        if isinstance(p, dict):
+            pid_val = p.get("Id") or p.get("id") or p.get("pid") or p.get("Pid")
+            if pid_val:
+                pids.add(int(pid_val))
+        elif isinstance(p, int):
+            pids.add(p)
+    if not pids:
+        return []
+    user32 = ctypes.windll.user32
+    found: List[Tuple[int, bool, bool]] = []
+
+    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+    def _cb(hwnd, _lparam):
+        pid = wintypes.DWORD(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if int(pid.value) in pids:
+            cls_buf = ctypes.create_unicode_buffer(128)
+            user32.GetClassNameW(hwnd, cls_buf, 128)
+            if cls_buf.value == "Chrome_WidgetWin_1":
+                title_len = user32.GetWindowTextLengthW(hwnd)
+                if title_len > 0:
+                    is_vis = bool(user32.IsWindowVisible(hwnd))
+                    is_min = bool(user32.IsIconic(hwnd))
+                    found.append((int(hwnd), is_vis, is_min))
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(_cb), 0)
+    return found
+
+
+def ensure_antigravity_window_ready(
+    custom_exe_path: Optional[str] = None,
+    timeout_sec: float = 12.0,
+) -> Dict[str, Any]:
+    """Ensure Antigravity.exe is running, un-hidden from tray, un-minimized, and foregrounded."""
+    if sys.platform != "win32":
+        return {"ok": True, "action": "non_windows"}
+
+    user32 = ctypes.windll.user32
+    SW_RESTORE = 9
+    SW_SHOW = 5
+
+    exe_path = detect_antigravity_exe_path(custom_exe_path)
+    procs = detect_running_antigravity_processes()
+    wins = _find_antigravity_hwnds()
+    visible_wins = [w for w in wins if w[1]]
+    action = "already_visible"
+
+    if not procs:
+        if not exe_path:
+            return {"ok": False, "error": "Antigravity.exe 未启动且未检测到安装路径"}
+        launch_antigravity(exe_path)
+        action = "launched"
+    elif not visible_wins:
+        # Hidden in system tray: try showing existing Chrome_WidgetWin_1 AND triggering Electron second-instance
+        for hwnd, _vis, _min in wins:
+            try:
+                user32.ShowWindow(hwnd, SW_SHOW)
+                user32.ShowWindow(hwnd, SW_RESTORE)
+                user32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
+        if exe_path:
+            try:
+                launch_antigravity(exe_path)
+            except Exception:
+                pass
+        action = "restored_from_tray"
+    else:
+        for hwnd, _vis, is_min in visible_wins:
+            if is_min:
+                user32.ShowWindow(hwnd, SW_RESTORE)
+                action = "restored_from_minimized"
+            try:
+                user32.SetForegroundWindow(hwnd)
+            except Exception:
+                pass
+
+    # Wait until at least one visible, non-minimized Chrome_WidgetWin_1 window is ready
+    deadline = time.time() + max(2.0, float(timeout_sec))
+    while time.time() < deadline:
+        cur = _find_antigravity_hwnds()
+        ready = [w for w in cur if w[1] and not w[2]]
+        if ready:
+            try:
+                user32.SetForegroundWindow(ready[0][0])
+            except Exception:
+                pass
+            time.sleep(0.35 if action != "already_visible" else 0.1)
+            return {"ok": True, "action": action, "hwnd": ready[0][0]}
+        time.sleep(0.35)
+
+    return {"ok": False, "action": action, "error": "等待 Antigravity 桌面窗口显示超时"}
 
 
 def get_current_active_refresh_token(gemini_dir: Optional[Path] = None) -> Optional[str]:

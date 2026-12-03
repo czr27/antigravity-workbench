@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Antigravity Cookie Sync",
+  "version": "1.0.0",
+  "description": "Auto-capture Google/Gemini session cookies and sync to Antigravity Workbench",
+  "permissions": [
+    "cookies",
+    "storage",
+    "tabs",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://*.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "http://localhost/*",
+      "http://127.0.0.1/*",
+      "https://localhost/*",
+      "https://127.0.0.1/*"
+    ]
+  },
+  "action": {
+    "default_title": "Antigravity Cookie Sync"
+  }
+}

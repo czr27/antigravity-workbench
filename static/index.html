@@ -52,7 +52,7 @@
     }
 
     .topbar-inner {
-      max-width: 1180px;
+      max-width: 1440px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -105,9 +105,9 @@
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1440px;
       margin: 18px auto 0;
-      padding: 0 24px;
+      padding: 0 20px;
       display: grid;
       gap: 16px;
     }
@@ -118,6 +118,7 @@
       border-radius: 6px;
       box-shadow: 0 1px 2px rgba(31, 35, 40, 0.04);
       overflow: hidden;
+      min-width: 0;
     }
 
     .card-header {
@@ -203,6 +204,8 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
 
@@ -359,6 +362,126 @@
       border-radius: 3px;
       font-family: var(--mono);
       font-size: 11.5px;
+    }
+
+    .overlay-config-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .overlay-config-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .overlay-account-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .overlay-account-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 5px 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      transition: opacity 0.15s;
+    }
+
+    .overlay-account-row.unchecked {
+      opacity: 0.56;
+    }
+
+    .overlay-account-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 145px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .overlay-account-toggle input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #0969da;
+      cursor: pointer;
+    }
+
+    .overlay-config-label {
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .overlay-pill-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .overlay-pill-check:hover {
+      border-color: var(--primary);
+    }
+
+    .overlay-pill-check.checked {
+      background: #ddf4ff;
+      border-color: #54aeff;
+      color: #0969da;
+      font-weight: 500;
+    }
+
+    .overlay-pill-check input[type="checkbox"] {
+      width: 13px;
+      height: 13px;
+      margin: 0;
+      accent-color: #0969da;
+      cursor: pointer;
+    }
+
+    .overlay-model-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .overlay-mini-link {
+      background: transparent;
+      border: none;
+      color: var(--primary);
+      padding: 0 4px;
+      height: 22px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .overlay-mini-link:hover:not(:disabled) {
+      background: rgba(9, 105, 218, 0.08);
+      border-color: transparent;
     }
 
     .test-output {
@@ -565,7 +688,7 @@
     }
 
     .tab-bar-inner {
-      max-width: 1180px;
+      max-width: 1440px;
       margin: 0 auto;
       display: flex;
       gap: 2px;
@@ -602,13 +725,78 @@
     /* Projects & Sessions Split Layout */
     .split-layout {
       display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: 312px minmax(0, 1fr);
+      gap: 14px;
       align-items: start;
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 1024px) {
       .split-layout { grid-template-columns: 1fr; }
+    }
+
+    .proj-card-header {
+      padding: 10px 12px;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .proj-card-header h2 {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .proj-card-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .proj-card-body {
+      padding: 12px;
+    }
+
+    .conv-table th,
+    .conv-table td {
+      padding: 7px 8px;
+    }
+
+    .conv-table td.nowrap {
+      white-space: nowrap;
+    }
+
+    .conv-title-cell {
+      max-width: 220px;
+    }
+
+    .conv-title-text {
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .conv-proj-badge {
+      max-width: 112px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .conv-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+
+    .conv-actions button.btn-sm {
+      height: 24px;
+      padding: 0 7px;
+      font-size: 11.5px;
     }
 
     .project-list {
@@ -905,12 +1093,13 @@
     }
 
     .range-pill:hover {
-      background: var(--hover);
+      background: var(--surface-hover);
       color: var(--text);
     }
 
-    .range-pill.active {
-      background: var(--accent);
+    .range-pill.active,
+    .range-pill.active:hover {
+      background: var(--primary);
       color: #ffffff;
     }
 
@@ -936,7 +1125,7 @@
     }
 
     .trend-legend-item:hover {
-      background: var(--hover);
+      background: var(--surface-hover);
     }
 
     .trend-legend-item.muted {
@@ -1077,6 +1266,10 @@
         <h1>Antigravity Workbench <span data-i18n="app.subtitle">配额监控 · 触发任务 · 项目与会话管理</span></h1>
       </div>
       <div class="toolbar">
+        <div class="lang-switch" role="group" aria-label="View Mode" style="margin-right:8px">
+          <button type="button" class="lang-btn active" onclick="location.href='/?view=pc'">PC</button>
+          <button type="button" class="lang-btn" onclick="location.href='/m?view=mobile'">手机</button>
+        </div>
         <div class="lang-switch" role="group" aria-label="Language">
           <button id="langBtnZh" type="button" class="lang-btn active" onclick="setLanguage('zh')">中文</button>
           <button id="langBtnEn" type="button" class="lang-btn" onclick="setLanguage('en')">EN</button>
@@ -1130,6 +1323,7 @@
                 <th data-i18n="common.email">邮箱</th>
                 <th>Gemini (5h / Weekly)</th>
                 <th>Claude (5h / Weekly)</th>
+                <th>Gemini-web (5h / Weekly)</th>
                 <th data-i18n="common.status">状态</th>
                 <th style="width:120px" data-i18n="common.actions">操作</th>
               </tr>
@@ -1148,8 +1342,8 @@
             <div class="range-pills" role="group" aria-label="时间范围" data-i18n-aria-label="quota.timeRangeAria">
               <button type="button" class="range-pill" data-range="10h" onclick="setQuotaTrendRange('10h')">10h</button>
               <button type="button" class="range-pill" data-range="3d" onclick="setQuotaTrendRange('3d')">3d</button>
-              <button type="button" class="range-pill active" data-range="7d" onclick="setQuotaTrendRange('7d')">7d</button>
-              <button type="button" class="range-pill" data-range="1month" onclick="setQuotaTrendRange('1month')">1month</button>
+              <button type="button" class="range-pill" data-range="7d" onclick="setQuotaTrendRange('7d')">7d</button>
+              <button type="button" class="range-pill" data-range="1month" onclick="setQuotaTrendRange('1month')">1mon</button>
             </div>
           </div>
           <div id="quotaTrendLegend" class="trend-legend"></div>
@@ -1160,10 +1354,38 @@
       </div>
     </section>
 
-    <!-- 2. 触发任务管理 -->
+    <!-- 2. 桌面置顶悬浮窗 -->
     <section class="card">
       <div class="card-header">
-        <h2 data-i18n="task.sec2Title">2. 触发任务管理</h2>
+        <h2 data-i18n="quota.sec2OverlayTitle">2. 桌面置顶悬浮窗</h2>
+        <div class="row">
+          <label class="toolbar-item" title="开启后在桌面置顶显示账号额度与倒计时，关闭浏览器仍保持置顶" data-i18n-title="quota.overlayTip">
+            <label class="switch">
+              <input id="overlayToggleInput" type="checkbox" onchange="toggleOverlayWindow(this.checked)" />
+              <span class="slider"></span>
+            </label>
+            <span id="overlayStatusBadge" class="badge" style="margin-left:4px"></span>
+          </label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="overlayConfigBar" class="overlay-config-bar">
+          <div class="overlay-config-header">
+            <div class="row" style="gap:6px">
+              <span class="overlay-config-label" data-i18n="quota.overlayPerAccountTitle">悬浮窗显示配置（按账号独立选择模型）</span>
+              <button type="button" class="overlay-mini-link" onclick="selectAllOverlayAccountsAndModels()" data-i18n="quota.overlaySelectAll">全选</button>
+            </div>
+            <span id="overlayConfigSavedBadge" class="badge ok" style="display:none" data-i18n="quota.overlayConfigSaved">已固化</span>
+          </div>
+          <div id="overlayAccountRows" class="overlay-account-rows"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 触发任务管理 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 data-i18n="task.sec2Title">3. 触发任务管理</h2>
         <span class="sub" data-i18n="task.sec2Sub">先检查全部配额，再按优先级从高到低依次执行</span>
       </div>
       <div class="card-body">
@@ -1192,15 +1414,17 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="taskAccount" data-i18n="task.accountLabel">监控账号</label>
-              <select id="taskAccount"></select>
+              <select id="taskAccount" onchange="updateCmdPreview()"></select>
             </div>
             <div class="form-group">
               <label class="form-label" for="taskModel" data-i18n="task.modelLabel">监控模型与周期</label>
-              <select id="taskModel">
+              <select id="taskModel" onchange="updateCmdPreview()">
                 <option value="gemini:5h">Gemini · 5h</option>
                 <option value="gemini:weekly">Gemini · Weekly</option>
                 <option value="claude:5h">Claude · 5h</option>
                 <option value="claude:weekly">Claude · Weekly</option>
+                <option value="gemini-web:5h">Gemini-web · 5h</option>
+                <option value="gemini-web:weekly">Gemini-web · Weekly</option>
               </select>
             </div>
             <div class="form-group">
@@ -1221,6 +1445,7 @@
                 <option value="reset_to_100" data-i18n="task.condResetOpt">从非100%恢复到100%</option>
                 <option value="gte" data-i18n="task.condGteOpt">大于等于阈值 (&gt;=)</option>
                 <option value="lte" data-i18n="task.condLteOpt">小于等于阈值 (&lt;=)</option>
+                <option value="account_invalid" data-i18n="task.condAccountInvalidOpt">账号失效 (读额度连续失败去抖触发)</option>
               </select>
             </div>
             <div id="taskThresholdWrap" class="form-group" style="width:140px">
@@ -1231,11 +1456,18 @@
 
           <!-- 第三行：执行命令行 -->
           <div class="cmd-section">
-            <div class="form-label">
+            <div class="form-label" style="flex-wrap:wrap;gap:8px">
               <span data-i18n="task.cmdsLabel">执行命令行（按顺序逐条执行，最少 1 条）</span>
-              <span class="placeholder-bar" data-i18n-html="task.placeholdersHtml">占位符：<code>{account}</code> <code>{model}</code> <code>{quota}</code></span>
+              <div class="row" style="gap:10px;margin-left:auto">
+                <label class="toolbar-item" style="font-weight:400">
+                  <span>测试超时(ms)</span>
+                  <input id="cmdTestTimeoutMs" type="number" min="500" max="600000" step="500" value="10000" style="width:82px;height:24px;font-size:12px" title="单条测试命令超时时间（毫秒），默认 10000ms" />
+                </label>
+                <span class="placeholder-bar" data-i18n-html="task.placeholdersHtml">占位符：<code>{account}</code> <code>{model}</code> <code>{quota}</code> <code>{prev_quota}</code></span>
+              </div>
             </div>
             <div id="cmdRows" class="cmd-list"></div>
+            <div id="cmdPreview" class="placeholder-bar" style="display:none;background:#ffffff;border:1px dashed var(--border-strong);border-radius:4px;padding:6px 10px;font-family:var(--mono);font-size:11.5px;word-break:break-all;white-space:pre-wrap"></div>
             <div id="testResult" class="test-output"></div>
           </div>
 
@@ -1267,10 +1499,10 @@
       </div>
     </section>
 
-    <!-- 3. 执行与刷新日志 -->
+    <!-- 4. 执行与刷新日志 -->
     <section class="card">
       <div class="card-header">
-        <h2 data-i18n="log.sec3Title">3. 执行与刷新日志</h2>
+        <h2 data-i18n="log.sec3Title">4. 执行与刷新日志</h2>
         <span class="sub" data-i18n="log.sec3Sub">保留最近 200 条记录</span>
       </div>
       <div class="card-body">
@@ -1325,6 +1557,29 @@
             <input id="accToken" placeholder="refresh_token" style="flex:1;min-width:240px;font-family:var(--mono);font-size:12px" />
             <button onclick="addAccount()" data-i18n="acc.addUpdateBtn">添加 / 更新账号</button>
           </div>
+          <div class="row" style="margin-top:8px">
+            <input id="accCookie" placeholder="Gemini Web Cookie（可选，从 F12 Network 复制请求头 Cookie 或直接粘贴 Copy as cURL）" data-i18n-placeholder="acc.cookiePlaceholder" style="flex:1;min-width:280px;font-family:var(--mono);font-size:12px" />
+            <button type="button" class="secondary" onclick="testCookieInput('accCookie', 'accEmail', 'accCookieTestResult', this)" data-i18n="acc.testCookieBtn">测试 Cookie</button>
+          </div>
+          <div id="accCookieTestResult" class="test-output" style="margin-top:6px"></div>
+          <div class="form-panel" style="margin-top:10px">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <strong style="font-size:12px">自制 CRX 自动同步与有效性检测</strong>
+                <code style="font-size:11.5px">chrome_extension/</code>
+                <span id="extStatusBadge" class="badge">检测中...</span>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap">
+                <input id="extIdInput" placeholder="扩展 ID（可选，留空自动从后端/状态识别）" style="width:240px;height:28px;font-size:12px;font-family:var(--mono)" oninput="saveExtensionIdPreference()" />
+                <a class="button secondary btn-sm" href="/api/extension/download.zip" download="antigravity-cookie-sync-extension.zip" style="text-decoration:none;display:inline-flex;align-items:center">下载扩展包 (.zip)</a>
+                <button type="button" class="secondary btn-sm" onclick="testExtensionAndCookie(this)">检查扩展活性与 Cookie</button>
+              </div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px">
+              一键安装包：点击“下载扩展包 (.zip)”解压后，打开 <code>chrome://extensions</code> 开启“开发者模式” → 点击“加载已解压的扩展程序”选择解压出的 <code>chrome_extension</code> 文件夹；安装后点击“检查扩展活性与 Cookie”即可自动同步并校验。
+            </div>
+            <div id="extTestResult" class="test-output" style="margin-top:6px"></div>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -1333,8 +1588,9 @@
                   <th>Refresh Token</th>
                   <th>Gemini (5h / Weekly)</th>
                   <th>Claude (5h / Weekly)</th>
+                  <th>Gemini-web (5h / Weekly)</th>
                   <th data-i18n="common.status">状态</th>
-                  <th style="width:170px" data-i18n="common.actions">操作</th>
+                  <th style="width:225px" data-i18n="common.actions">操作</th>
                 </tr>
               </thead>
               <tbody id="accountsBody"></tbody>
@@ -1349,31 +1605,31 @@
       <div class="split-layout">
         <!-- 左侧项目树 -->
         <section class="card">
-          <div class="card-header">
+          <div class="card-header proj-card-header">
             <h2 data-i18n="proj.listTitle">项目列表</h2>
-            <div class="row" style="gap:6px">
-              <select id="projectSortSelect" onchange="renderProjectList(lastProjectStats)" style="height:24px;font-size:11.5px;padding:0 6px" title="项目排序方式" data-i18n-title="proj.sortTitle">
+            <div class="proj-card-controls">
+              <select id="projectSortSelect" onchange="renderProjectList(lastProjectStats)" style="height:24px;font-size:11.5px;padding:0 5px" title="项目排序方式" data-i18n-title="proj.sortTitle">
                 <option value="activity" data-i18n="proj.sortActivity">按活跃度</option>
                 <option value="tokens_desc">Token ↓</option>
                 <option value="tokens_asc">Token ↑</option>
               </select>
-              <label class="checkbox-row" style="font-size:11.5px;color:var(--text-secondary)" title="显示已从客户端隐藏的项目以便恢复" data-i18n-title="proj.showHiddenTip">
+              <label class="checkbox-row" style="font-size:11.5px;color:var(--text-secondary);gap:4px;white-space:nowrap" title="显示已从客户端隐藏的项目以便恢复" data-i18n-title="proj.showHiddenTip">
                 <input id="showHiddenProjects" type="checkbox" onchange="renderProjectList(lastProjectStats)" />
                 <span id="hiddenProjLabel">隐藏项(0)</span>
               </label>
-              <button class="secondary btn-sm" onclick="loadProjectsAndSessions()" data-i18n="common.refresh">刷新</button>
+              <button class="secondary btn-sm" style="height:24px;padding:0 7px;font-size:11.5px" onclick="loadProjectsAndSessions()" data-i18n="common.refresh">刷新</button>
             </div>
           </div>
-          <div class="card-body">
+          <div class="card-body proj-card-body">
             <div id="projectList" class="project-list"></div>
           </div>
         </section>
 
         <!-- 右侧会话列表 + 上下文/TPS 监控 -->
         <section class="card">
-          <div class="card-header">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px">
             <h2 id="convPanelTitle">全部会话</h2>
-            <div class="row">
+            <div class="row" style="gap:6px">
               <select id="convSortSelect" onchange="renderConversationsTable()" style="height:28px;font-size:12px" title="会话排序方式" data-i18n-title="conv.sortTitle">
                 <option value="time_desc" data-i18n="conv.sortTimeDesc">最近更新 ↓</option>
                 <option value="tokens_desc" data-i18n="conv.sortTokensDesc">总 Token ↓</option>
@@ -1384,24 +1640,24 @@
                 <option value="active" selected data-i18n="conv.filterActive">仅活跃</option>
                 <option value="archived" data-i18n="conv.filterArchived">仅已归档</option>
               </select>
-              <input id="convSearch" placeholder="搜索标题 / ID / 路径..." data-i18n-placeholder="conv.searchPlaceholder" style="width:190px;height:28px;font-size:12px" oninput="debounceLoadSessions()" />
+              <input id="convSearch" placeholder="搜索标题 / ID / 路径..." data-i18n-placeholder="conv.searchPlaceholder" style="width:170px;height:28px;font-size:12px" oninput="debounceLoadSessions()" />
               <button class="secondary btn-sm" onclick="loadProjectsAndSessions()" data-i18n="common.refresh">刷新</button>
             </div>
           </div>
           <div class="card-body">
             <div class="table-wrap" style="margin-top:0;max-height:340px;overflow-y:auto">
-              <table>
+              <table class="conv-table">
                 <thead>
                   <tr>
                     <th data-i18n="conv.thTitle">会话标题</th>
                     <th data-i18n="conv.thProject">所属项目</th>
-                    <th style="width:76px" data-i18n="common.status">状态</th>
-                    <th style="width:58px" data-i18n="conv.thSteps">步数</th>
-                    <th style="width:72px" data-i18n="conv.thCompactions">压缩次数</th>
-                    <th style="width:90px;cursor:pointer;user-select:none" onclick="toggleConvTokenSort()" title="点击按总 Token 排序" data-i18n-title="conv.thTotalTokensTip"><span data-i18n="conv.thTotalTokens">总 Token</span> <span id="convTokenSortInd"></span></th>
-                    <th style="width:72px" data-i18n="conv.thHitRate">命中率</th>
-                    <th style="width:136px" data-i18n="conv.thUpdated">最近更新</th>
-                    <th style="width:190px" data-i18n="common.actions">操作</th>
+                    <th style="width:56px" data-i18n="common.status">状态</th>
+                    <th style="width:46px" data-i18n="conv.thSteps">步数</th>
+                    <th style="width:62px" data-i18n="conv.thCompactions">压缩次数</th>
+                    <th style="width:76px;cursor:pointer;user-select:none" onclick="toggleConvTokenSort()" title="点击按总 Token 排序" data-i18n-title="conv.thTotalTokensTip"><span data-i18n="conv.thTotalTokens">总 Token</span> <span id="convTokenSortInd"></span></th>
+                    <th style="width:58px" data-i18n="conv.thHitRate">命中率</th>
+                    <th style="width:120px" data-i18n="conv.thUpdated">最近更新</th>
+                    <th style="width:136px" data-i18n="common.actions">操作</th>
                   </tr>
                 </thead>
                 <tbody id="conversationsBody"></tbody>
@@ -1821,10 +2077,43 @@
     </div>
   </div>
 
+  <!-- 编辑账号 Web Cookie 弹窗 -->
+  <div id="webCookieModal" class="modal-backdrop" onmousedown="if (event.target === this) closeModal('webCookieModal')">
+    <div class="modal" style="max-width:680px">
+      <div class="modal-head">
+        <span data-i18n="acc.cookieModalTitle">编辑 Gemini Web Cookie</span>
+        <button class="secondary btn-sm" onclick="closeModal('webCookieModal')" data-i18n="common.close">关闭</button>
+      </div>
+      <div class="modal-body">
+        <input id="cookieModalAccId" type="hidden" />
+        <div class="form-group">
+          <label class="form-label" data-i18n="acc.cookieModalAccountLabel">所属账号</label>
+          <input id="cookieModalEmail" readonly style="background:var(--bg-subtle);color:var(--text-secondary)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cookieModalInput">Cookie</label>
+          <textarea id="cookieModalInput" rows="5" placeholder="Gemini Web Cookie（可选，从 F12 Network 复制请求头 Cookie 或直接粘贴 Copy as cURL）" data-i18n-placeholder="acc.cookiePlaceholder" style="font-family:var(--mono);font-size:12px"></textarea>
+        </div>
+        <div class="row" style="gap:10px;align-items:center">
+          <button type="button" class="secondary" onclick="testCookieInput('cookieModalInput', 'cookieModalEmail', 'cookieModalTestResult', this)" data-i18n="acc.testCookieBtn">测试 Cookie</button>
+        </div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:6px" data-i18n="acc.cookieModalHint">
+          请从浏览器 F12 → Network 复制请求头 Cookie（含 HttpOnly 项）或直接粘贴 Copy as cURL，不能使用控制台 document.cookie；留空保存可清空 Cookie，仅更新 Cookie 不影响反重力账号。
+        </div>
+        <div id="cookieModalTestResult" class="test-output" style="margin-top:8px"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" onclick="closeModal('webCookieModal')" data-i18n="common.cancel">取消</button>
+        <button id="cookieModalSaveBtn" onclick="saveAccountCookie()" data-i18n="common.saveChanges">保存修改</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/i18n.js"></script>
   <script>
     let editingTaskId = null;
     let cachedTasks = [];
+    let cachedAccounts = [];
     let editingMcpMode = false;
 
     async function api(path, opts = {}) {
@@ -1952,6 +2241,7 @@
 
     function fmtCondition(tItem) {
       if (tItem.condition === 'reset_to_100') return t('task.condResetOpt');
+      if (tItem.condition === 'account_invalid') return t('task.condAccountInvalidFmt');
       if (tItem.condition === 'increased') return t('task.condIncreasedFmt', { n: tItem.threshold });
       if (tItem.condition === 'gte') return `>= ${tItem.threshold}%`;
       if (tItem.condition === 'lte') return `<= ${tItem.threshold}%`;
@@ -1965,11 +2255,16 @@
       if (l.type === 'task_trigger') {
         const ok = l.result && l.result.success;
         badgeCls = ok ? 'ok' : 'err';
-        const delta = (l.prev_pct !== undefined && l.prev_pct !== null)
-          ? `${l.prev_pct}% → ${l.cur_pct}%`
-          : `${l.cur_pct}%`;
+        let detailPart = '';
+        if (l.condition === 'account_invalid') {
+          detailPart = l.error ? translateStoredText(l.error) : t('task.condAccountInvalidFmt');
+        } else {
+          detailPart = (l.prev_pct !== undefined && l.prev_pct !== null)
+            ? `${l.prev_pct}% → ${l.cur_pct}%`
+            : `${l.cur_pct}%`;
+        }
         const cmds = (l.commands && l.commands.length) ? l.commands.join(' && ') : (l.command || '');
-        summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${delta}) | ${cmds}`;
+        summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${detailPart}) | ${cmds}`;
       } else if (l.type === 'task_skipped_cooldown') {
         badgeCls = 'warn';
         summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${l.prev_pct ?? '--'}% → ${l.cur_pct}%) | ${t('log.cdSkipped', { scope: l.cooldown_scope, sec: l.remaining_seconds })}`;
@@ -1978,7 +2273,7 @@
         const curStr = (l.cur_pct !== undefined && l.cur_pct !== null) ? `${l.cur_pct}%` : t('log.recheckFailed');
         const reasonStr = l.reason ? translateStoredText(l.reason) : t('log.glitchFiltered');
         summary = `[P${l.priority ?? 0}] ${l.task_name} | ${l.account} ${l.model} (${l.prev_pct ?? '--'}% → ${l.glitch_pct ?? '--'}% → ${t('log.recheckLabel', { cur: curStr })}) | ${reasonStr}`;
-      } else if (l.type === 'refresh_error' || l.type === 'scheduler_error') {
+      } else if (l.type === 'refresh_error' || l.type === 'web_refresh_error' || l.type === 'scheduler_error') {
         badgeCls = 'err';
         summary = `${l.account ? l.account + ' | ' : ''}${translateStoredText(l.error || '')}`;
       } else if (l.type === 'account_switch') {
@@ -2016,11 +2311,14 @@
       overviewBody.innerHTML = '';
       taskAcc.innerHTML = '';
 
-      const accounts = s.accounts || [];
+      const accounts = (s.accounts || []).filter(a => a && a.enabled !== false && !a.missing);
+      cachedAccounts = accounts;
+      syncOverlayConfigFromPayload(s.overlay_config);
+      renderOverlayConfigBar();
       document.getElementById('tabAccountsBadge').textContent = String(accounts.length);
       if (!accounts.length) {
-        accBody.innerHTML = `<tr><td colspan="6" class="empty-tip">${escapeHtml(t('acc.emptyAccounts'))}</td></tr>`;
-        overviewBody.innerHTML = `<tr><td colspan="5" class="empty-tip">${escapeHtml(t('quota.emptyOverview'))}</td></tr>`;
+        accBody.innerHTML = `<tr><td colspan="7" class="empty-tip">${escapeHtml(t('acc.emptyAccounts'))}</td></tr>`;
+        overviewBody.innerHTML = `<tr><td colspan="6" class="empty-tip">${escapeHtml(t('quota.emptyOverview'))}</td></tr>`;
       } else {
         accounts.forEach(a => {
           const opt = document.createElement('option');
@@ -2031,21 +2329,39 @@
           const isActive = agStatus && agStatus.active_account_id === a.id;
           const activeTag = isActive ? ` <span class="badge ok">${escapeHtml(t('acc.activeBadge'))}</span>` : '';
           const errText = a.last_error ? translateStoredText(a.last_error) : '';
-          const statusCell = errText
-            ? `<span class="badge err" title="${escapeHtml(errText)}">${escapeHtml(errText.slice(0, 36))}</span>`
-            : `<span class="badge ok">${escapeHtml(t('common.normal'))}</span>`;
+          const hasRt = Boolean((a.refresh_token || '').trim());
+          const hasCookie = Boolean((a.web_cookie || '').trim());
+          const cookieErr = a.web_cookie_error ? translateStoredText(a.web_cookie_error) : '';
+
+          const statusParts = [];
+          if (errText) {
+            statusParts.push(`<span class="badge err" title="${escapeHtml(errText)}">${escapeHtml(errText.slice(0, 36))}</span>`);
+          } else if (hasRt) {
+            statusParts.push(`<span class="badge ok">${escapeHtml(t('common.normal'))}</span>`);
+          }
+          if (hasCookie) {
+            if (a.web_cookie_status === 'invalid') {
+              statusParts.push(`<span class="badge err" title="${escapeHtml(cookieErr)}">${escapeHtml(t('acc.cookieInvalidBadge'))}</span>`);
+            } else {
+              statusParts.push(`<span class="badge ok" title="${escapeHtml(cookieErr)}">${escapeHtml(t('acc.cookieValidBadge'))}</span>`);
+            }
+          }
+          const statusCell = statusParts.join(' ');
           const switchBtnLabel = escapeHtml(isActive ? t('acc.reswitchBtn') : t('acc.switchToBtn'));
+          const switchDisabled = hasRt ? '' : ' disabled';
 
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${escapeHtml(a.email)}${activeTag}</td>
-            <td><code>${escapeHtml(maskToken(a.refresh_token))}</code></td>
+            <td><code>${hasRt ? escapeHtml(maskToken(a.refresh_token)) : '--'}</code></td>
             <td>${fmtBuckets(a.quota, 'gemini')}</td>
             <td>${fmtBuckets(a.quota, 'claude')}</td>
+            <td>${fmtBuckets(a.quota, 'gemini-web')}</td>
             <td>${statusCell}</td>
             <td>
               <div class="row" style="gap:5px;flex-wrap:nowrap">
-                <button class="btn-sm" onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${switchBtnLabel}</button>
+                <button class="btn-sm"${switchDisabled} onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${switchBtnLabel}</button>
+                <button class="secondary btn-sm" onclick="openCookieModal('${a.id}')">${escapeHtml(t('acc.editCookieBtn'))}</button>
                 <button class="danger btn-sm" onclick="delAccount('${a.id}')">${escapeHtml(t('common.delete'))}</button>
               </div>
             </td>
@@ -2053,12 +2369,18 @@
           accBody.appendChild(tr);
 
           const tr2 = document.createElement('tr');
+          tr2.style.cursor = 'pointer';
+          tr2.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            selectQuotaTrendAccount(a.id);
+          });
           tr2.innerHTML = `
             <td>${escapeHtml(a.email)}${activeTag}</td>
             <td>${fmtBuckets(a.quota, 'gemini')}</td>
             <td>${fmtBuckets(a.quota, 'claude')}</td>
+            <td>${fmtBuckets(a.quota, 'gemini-web')}</td>
             <td>${statusCell}</td>
-            <td><button class="secondary btn-sm" onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${switchBtnLabel}</button></td>
+            <td><button class="secondary btn-sm"${switchDisabled} onclick="switchToAccount('${a.id}', '${escapeHtml(a.email)}', this)">${switchBtnLabel}</button></td>
           `;
           overviewBody.appendChild(tr2);
         });
@@ -2157,29 +2479,318 @@
       alert(t('task.settingsSaved'));
     }
 
+    let overlayRunningState = false;
+    let overlayConfigState = { account_ids: null, models: null, account_models: null };
+    let overlayConfigSavedTimer = null;
+
+    const OVERLAY_MODEL_OPTIONS = [
+      { key: 'gemini', label: 'Gemini', color: '#0969da' },
+      { key: 'claude', label: 'Claude', color: '#bc4c00' },
+      { key: 'gemini-web', label: 'Gm-web', color: '#1a7f37' },
+    ];
+
+    function syncOverlayConfigFromPayload(rawCfg) {
+      if (!rawCfg || typeof rawCfg !== 'object') return;
+      let nextAccModels = null;
+      if (rawCfg.account_models && typeof rawCfg.account_models === 'object' && !Array.isArray(rawCfg.account_models)) {
+        nextAccModels = {};
+        for (const [k, v] of Object.entries(rawCfg.account_models)) {
+          if (Array.isArray(v)) nextAccModels[String(k)] = [...v];
+        }
+      }
+      overlayConfigState = {
+        account_ids: Array.isArray(rawCfg.account_ids) ? [...rawCfg.account_ids] : null,
+        models: Array.isArray(rawCfg.models) ? [...rawCfg.models] : null,
+        account_models: nextAccModels,
+      };
+    }
+
+    function getEffectiveOverlayAccountIds() {
+      const allIds = (cachedAccounts || []).map(a => String(a.id || '').trim()).filter(Boolean);
+      if (!Array.isArray(overlayConfigState.account_ids)) {
+        return allIds;
+      }
+      const validSet = new Set(allIds);
+      return overlayConfigState.account_ids.filter(id => validSet.has(id));
+    }
+
+    function getEffectiveOverlayModelsForAccount(accId) {
+      const allKeys = OVERLAY_MODEL_OPTIONS.map(m => m.key);
+      const validSet = new Set(allKeys);
+      const perMap = overlayConfigState.account_models;
+      if (perMap && typeof perMap === 'object' && Array.isArray(perMap[accId])) {
+        return perMap[accId].filter(k => validSet.has(k));
+      }
+      if (Array.isArray(overlayConfigState.models)) {
+        return overlayConfigState.models.filter(k => validSet.has(k));
+      }
+      return allKeys;
+    }
+
+    function buildFullAccountModelsSnapshot() {
+      const result = {};
+      if (overlayConfigState.account_models && typeof overlayConfigState.account_models === 'object') {
+        for (const [k, v] of Object.entries(overlayConfigState.account_models)) {
+          if (Array.isArray(v)) result[String(k)] = [...v];
+        }
+      }
+      for (const a of (cachedAccounts || [])) {
+        const id = String(a.id || '').trim();
+        if (id) {
+          result[id] = getEffectiveOverlayModelsForAccount(id);
+        }
+      }
+      return result;
+    }
+
+    function mergePreservedHiddenAccountIds(visibleOrderedIds) {
+      const visibleAllSet = new Set((cachedAccounts || []).map(a => String(a.id || '').trim()).filter(Boolean));
+      const hiddenPrevIds = Array.isArray(overlayConfigState.account_ids)
+        ? overlayConfigState.account_ids.filter(id => id && !visibleAllSet.has(id))
+        : [];
+      return [...visibleOrderedIds, ...hiddenPrevIds];
+    }
+
+    function renderOverlayConfigBar() {
+      const bar = document.getElementById('overlayConfigBar');
+      if (!bar) return;
+      bar.style.display = 'flex';
+
+      const rowsContainer = document.getElementById('overlayAccountRows');
+      if (!rowsContainer) return;
+
+      if (!cachedAccounts || !cachedAccounts.length) {
+        rowsContainer.innerHTML = `<span class="sub">${escapeHtml(t('quota.noAccountOpt'))}</span>`;
+        return;
+      }
+
+      const selectedAccSet = new Set(getEffectiveOverlayAccountIds());
+      rowsContainer.innerHTML = cachedAccounts.map(a => {
+        const id = String(a.id || '').trim();
+        const email = String(a.email || id).trim();
+        const shortName = email.includes('@') ? email.split('@')[0] : email;
+        const accChecked = selectedAccSet.has(id);
+        const selectedModelSet = new Set(getEffectiveOverlayModelsForAccount(id));
+
+        const modelPillsHtml = OVERLAY_MODEL_OPTIONS.map(m => {
+          const mChecked = selectedModelSet.has(m.key);
+          return `<label class="overlay-pill-check${mChecked ? ' checked' : ''}">` +
+            `<input type="checkbox" ${mChecked ? 'checked' : ''} onchange="toggleOverlayAccountModel('${escapeHtml(id)}', '${escapeHtml(m.key)}', this.checked)" />` +
+            `<span class="overlay-model-dot" style="background:${m.color}"></span>` +
+            `<span>${escapeHtml(m.label)}</span>` +
+            `</label>`;
+        }).join('');
+
+        return `<div class="overlay-account-row${accChecked ? '' : ' unchecked'}">` +
+          `<label class="overlay-account-toggle" title="${escapeHtml(email)}">` +
+          `<input type="checkbox" ${accChecked ? 'checked' : ''} onchange="toggleOverlayAccount('${escapeHtml(id)}', this.checked)" />` +
+          `<span>${escapeHtml(shortName)}</span>` +
+          `</label>` +
+          `<div class="row" style="gap:6px">${modelPillsHtml}</div>` +
+          `</div>`;
+      }).join('');
+    }
+
+    async function persistOverlayConfig(nextAccountIds, nextAccountModels) {
+      const clonedMap = nextAccountModels && typeof nextAccountModels === 'object'
+        ? Object.fromEntries(Object.entries(nextAccountModels).map(([k, v]) => [k, [...v]]))
+        : null;
+      overlayConfigState = {
+        account_ids: Array.isArray(nextAccountIds) ? [...nextAccountIds] : null,
+        models: overlayConfigState.models,
+        account_models: clonedMap,
+      };
+      renderOverlayConfigBar();
+      try {
+        const st = await api('/api/overlay/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            account_ids: overlayConfigState.account_ids,
+            account_models: overlayConfigState.account_models,
+          })
+        });
+        if (st && st.overlay_config) {
+          syncOverlayConfigFromPayload(st.overlay_config);
+          renderOverlayConfigBar();
+        }
+        const badge = document.getElementById('overlayConfigSavedBadge');
+        if (badge) {
+          badge.textContent = t('quota.overlayConfigSaved');
+          badge.style.display = 'inline-flex';
+          if (overlayConfigSavedTimer) clearTimeout(overlayConfigSavedTimer);
+          overlayConfigSavedTimer = setTimeout(() => {
+            badge.style.display = 'none';
+          }, 1800);
+        }
+      } catch (e) {
+        alert(t('quota.overlayConfigSaveFailed', { msg: e.message }));
+      }
+    }
+
+    async function toggleOverlayAccount(accId, checked) {
+      const curAccSet = new Set(getEffectiveOverlayAccountIds());
+      const nextMap = buildFullAccountModelsSnapshot();
+      if (checked) {
+        curAccSet.add(accId);
+        if (!nextMap[accId] || nextMap[accId].length === 0) {
+          nextMap[accId] = OVERLAY_MODEL_OPTIONS.map(m => m.key);
+        }
+      } else {
+        curAccSet.delete(accId);
+      }
+      const orderedIds = mergePreservedHiddenAccountIds(
+        (cachedAccounts || [])
+          .map(a => String(a.id || '').trim())
+          .filter(id => id && curAccSet.has(id))
+      );
+      await persistOverlayConfig(orderedIds, nextMap);
+    }
+
+    async function toggleOverlayAccountModel(accId, modelKey, checked) {
+      const curAccSet = new Set(getEffectiveOverlayAccountIds());
+      const nextMap = buildFullAccountModelsSnapshot();
+      const curModelSet = new Set(nextMap[accId] || []);
+      if (checked) {
+        curModelSet.add(modelKey);
+        curAccSet.add(accId);
+      } else {
+        curModelSet.delete(modelKey);
+      }
+      nextMap[accId] = OVERLAY_MODEL_OPTIONS
+        .map(m => m.key)
+        .filter(k => curModelSet.has(k));
+      const orderedIds = mergePreservedHiddenAccountIds(
+        (cachedAccounts || [])
+          .map(a => String(a.id || '').trim())
+          .filter(id => id && curAccSet.has(id))
+      );
+      await persistOverlayConfig(orderedIds, nextMap);
+    }
+
+    async function selectAllOverlayAccountsAndModels() {
+      const allIds = (cachedAccounts || []).map(a => String(a.id || '').trim()).filter(Boolean);
+      const allModels = OVERLAY_MODEL_OPTIONS.map(m => m.key);
+      const nextMap = buildFullAccountModelsSnapshot();
+      for (const id of allIds) {
+        nextMap[id] = [...allModels];
+      }
+      await persistOverlayConfig(mergePreservedHiddenAccountIds(allIds), nextMap);
+    }
+
+    let overlayToggleBusy = false;
+
+    function renderOverlayStatusUI(status) {
+      const st = status || {};
+      const running = Boolean(st.running);
+      overlayRunningState = running;
+      syncOverlayConfigFromPayload(st.overlay_config);
+      const inp = document.getElementById('overlayToggleInput');
+      if (inp) {
+        inp.checked = running;
+      }
+      const badge = document.getElementById('overlayStatusBadge');
+      if (badge) {
+        badge.textContent = running ? t('quota.overlayStatusOn') : t('quota.overlayStatusOff');
+        badge.className = running ? 'badge ok' : 'badge';
+      }
+      renderOverlayConfigBar();
+    }
+
+    async function loadOverlayStatus() {
+      if (overlayToggleBusy) return;
+      try {
+        const st = await api('/api/overlay/status');
+        if (!overlayToggleBusy) renderOverlayStatusUI(st);
+      } catch (_) {}
+    }
+
+    async function toggleOverlayWindow(enabled) {
+      if (overlayToggleBusy) return;
+      overlayToggleBusy = true;
+      const inp = document.getElementById('overlayToggleInput');
+      if (inp) inp.disabled = true;
+      try {
+        const st = await api('/api/overlay/toggle', {
+          method: 'POST',
+          body: JSON.stringify({ enabled: Boolean(enabled) })
+        });
+        renderOverlayStatusUI(st);
+      } catch (e) {
+        alert(t('quota.overlayToggleFailed', { msg: e.message }));
+        overlayToggleBusy = false;
+        await loadOverlayStatus();
+      } finally {
+        overlayToggleBusy = false;
+        if (inp) inp.disabled = false;
+      }
+    }
+
     // ===== 额度走势图 (3d / 7d / 1month) =====
     const QUOTA_TREND_SERIES = [
       { key: 'gemini:5h', label: 'Gemini 5h', color: '#60a5fa', dash: '' },
       { key: 'gemini:weekly', label: 'Gemini Weekly', color: '#0066cc', dash: '' },
       { key: 'claude:5h', label: 'Claude 5h', color: '#fb923c', dash: '' },
       { key: 'claude:weekly', label: 'Claude Weekly', color: '#ea580c', dash: '' },
+      { key: 'gemini-web:5h', label: 'Gemini-web 5h', color: '#34d399', dash: '' },
+      { key: 'gemini-web:weekly', label: 'Gemini-web Weekly', color: '#059669', dash: '' },
     ];
-    let quotaTrendRange = '7d';
+    const QUOTA_TREND_RANGE_STORAGE_KEY = 'agwb_quota_trend_range';
+    const VALID_QUOTA_TREND_RANGES = ['10h', '3d', '7d', '1month'];
+
+    function readSavedQuotaTrendRange() {
+      try {
+        const saved = localStorage.getItem(QUOTA_TREND_RANGE_STORAGE_KEY);
+        if (saved && VALID_QUOTA_TREND_RANGES.includes(saved)) {
+          return saved;
+        }
+      } catch (_) {}
+      return '7d';
+    }
+
+    function writeSavedQuotaTrendRange(rangeKey) {
+      try {
+        localStorage.setItem(QUOTA_TREND_RANGE_STORAGE_KEY, rangeKey);
+      } catch (_) {}
+    }
+
+    function syncQuotaTrendRangeButtons() {
+      document.querySelectorAll('.range-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.range === quotaTrendRange);
+      });
+    }
+
+    let quotaTrendRange = readSavedQuotaTrendRange();
     let quotaTrendData = null;
     let quotaTrendVisible = {
       'gemini:5h': true,
       'gemini:weekly': true,
       'claude:5h': true,
       'claude:weekly': true,
+      'gemini-web:5h': true,
+      'gemini-web:weekly': true,
     };
     let quotaTrendRenderState = null;
 
     function setQuotaTrendRange(rangeKey) {
+      if (!VALID_QUOTA_TREND_RANGES.includes(rangeKey)) return;
       quotaTrendRange = rangeKey;
-      document.querySelectorAll('.range-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.range === rangeKey);
-      });
+      writeSavedQuotaTrendRange(quotaTrendRange);
+      syncQuotaTrendRangeButtons();
       loadQuotaHistory();
+    }
+
+    function selectQuotaTrendAccount(accountId) {
+      if (!accountId) return;
+      const trendAcc = document.getElementById('quotaTrendAccount');
+      if (!trendAcc) return;
+      const hasOption = Array.from(trendAcc.options).some(opt => opt.value === accountId);
+      if (!hasOption) return;
+      trendAcc.value = accountId;
+      if (quotaTrendData && quotaTrendData.series && Object.prototype.hasOwnProperty.call(quotaTrendData.series, accountId)) {
+        renderQuotaTrendChart();
+      } else {
+        loadQuotaHistory();
+      }
     }
 
     function toggleQuotaTrendSeries(key) {
@@ -2204,6 +2815,7 @@
     }
 
     async function loadQuotaHistory() {
+      syncQuotaTrendRangeButtons();
       renderQuotaTrendLegend();
       try {
         quotaTrendData = await api(`/api/quotas/history?range=${encodeURIComponent(quotaTrendRange)}`);
@@ -2455,11 +3067,261 @@
     async function addAccount() {
       const email = document.getElementById('accEmail').value.trim();
       const refresh_token = document.getElementById('accToken').value.trim();
-      if (!email || !refresh_token) return alert(t('acc.requireEmailToken'));
-      await api('/api/accounts', { method: 'POST', body: JSON.stringify({ email, refresh_token }) });
+      const web_cookie = document.getElementById('accCookie').value.trim();
+      if (!email || (!refresh_token && !web_cookie)) return alert(t('acc.requireEmailOrCred'));
+      await api('/api/accounts', {
+        method: 'POST',
+        body: JSON.stringify({
+          email,
+          refresh_token,
+          web_cookie: web_cookie || null
+        })
+      });
       document.getElementById('accEmail').value = '';
       document.getElementById('accToken').value = '';
+      document.getElementById('accCookie').value = '';
+      const testEl = document.getElementById('accCookieTestResult');
+      if (testEl) {
+        testEl.className = 'test-output';
+        testEl.textContent = '';
+      }
       await loadState();
+    }
+
+    function openCookieModal(accountId) {
+      const acc = cachedAccounts.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById('cookieModalAccId').value = acc.id;
+      document.getElementById('cookieModalEmail').value = acc.email || '';
+      document.getElementById('cookieModalInput').value = acc.web_cookie || '';
+      const testEl = document.getElementById('cookieModalTestResult');
+      testEl.className = 'test-output';
+      testEl.textContent = '';
+      document.getElementById('webCookieModal').classList.add('open');
+    }
+
+    async function testCookieInput(cookieElId, emailElId, resultElId, btn) {
+      const cookieVal = (document.getElementById(cookieElId).value || '').trim();
+      const emailEl = emailElId ? document.getElementById(emailElId) : null;
+      const emailVal = emailEl ? (emailEl.value || '').trim() : '';
+      const el = document.getElementById(resultElId);
+      if (!cookieVal) return alert(t('acc.cookieEmptyAlert'));
+      btn.disabled = true;
+      btn.textContent = t('common.testing');
+      el.className = 'test-output show';
+      el.textContent = t('task.executing');
+      try {
+        const r = await api('/api/accounts/test-web-cookie', {
+          method: 'POST',
+          body: JSON.stringify({ web_cookie: cookieVal, email: emailVal || null })
+        });
+        if (r.ok && r.quota) {
+          const b = r.quota.buckets || {};
+          const rt = r.quota.bucket_reset_times || {};
+          const h5 = (b['gemini-web:5h'] !== null && b['gemini-web:5h'] !== undefined) ? `${b['gemini-web:5h']}%` : '--';
+          const wk = (b['gemini-web:weekly'] !== null && b['gemini-web:weekly'] !== undefined) ? `${b['gemini-web:weekly']}%` : '--';
+          const r5 = rt['gemini-web:5h'] ? ` (${new Date(rt['gemini-web:5h']).toLocaleString()})` : '';
+          const rw = rt['gemini-web:weekly'] ? ` (${new Date(rt['gemini-web:weekly']).toLocaleString()})` : '';
+          const tier = r.quota.subscription_tier ? ` [${r.quota.subscription_tier}]` : '';
+          el.className = 'test-output show ok';
+          el.textContent = t('acc.cookieTestOk', { h5, r5, wk, rw, tier });
+        } else {
+          el.className = 'test-output show err';
+          el.textContent = t('acc.cookieTestFailed', { msg: translateStoredText(r.error || '') });
+        }
+      } catch (err) {
+        el.className = 'test-output show err';
+        el.textContent = t('acc.cookieTestFailed', { msg: err.message });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t('acc.testCookieBtn');
+      }
+    }
+
+    const EXT_ID_STORAGE_KEY = 'agwb_chrome_ext_id';
+
+    function getSavedExtensionId() {
+      try {
+        return (localStorage.getItem(EXT_ID_STORAGE_KEY) || '').trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function saveExtensionIdPreference() {
+      const inp = document.getElementById('extIdInput');
+      if (!inp) return;
+      const val = inp.value.trim();
+      try {
+        if (val) localStorage.setItem(EXT_ID_STORAGE_KEY, val);
+        else localStorage.removeItem(EXT_ID_STORAGE_KEY);
+      } catch (_) {}
+    }
+
+    async function refreshExtensionStatusBadge() {
+      const badge = document.getElementById('extStatusBadge');
+      const inp = document.getElementById('extIdInput');
+      try {
+        const st = await api('/api/extension/status');
+        if (inp && !inp.value.trim()) {
+          const savedId = getSavedExtensionId() || (st.extension_id || '').trim();
+          if (savedId) inp.value = savedId;
+        }
+        if (!badge) return;
+        if (st.has_cached_cookie) {
+          badge.className = 'badge ok';
+          const ts = st.synced_at ? new Date(st.synced_at * 1000).toLocaleTimeString() : '';
+          badge.textContent = ts ? `已同步 (${ts})` : '已同步';
+        } else {
+          badge.className = 'badge';
+          badge.textContent = '待同步';
+        }
+      } catch (_) {
+        if (badge) {
+          badge.className = 'badge';
+          badge.textContent = '未连接后端';
+        }
+      }
+    }
+
+    function sendExtensionMessage(extId, payload) {
+      return new Promise((resolve) => {
+        if (!window.chrome || !chrome.runtime || !chrome.runtime.sendMessage) {
+          resolve({ ok: false, error: '当前浏览器不支持 chrome.runtime.sendMessage' });
+          return;
+        }
+        if (!extId) {
+          resolve({ ok: false, error: '未填写扩展 ID（请在 chrome://extensions 复制扩展 ID 填入）' });
+          return;
+        }
+        try {
+          chrome.runtime.sendMessage(extId, payload, (resp) => {
+            const lastErr = chrome.runtime.lastError;
+            if (lastErr) {
+              resolve({ ok: false, error: lastErr.message || String(lastErr) });
+              return;
+            }
+            if (!resp) {
+              resolve({ ok: false, error: '扩展未返回响应，请确认扩展已启用并允许当前网页连接' });
+              return;
+            }
+            resolve(resp);
+          });
+        } catch (err) {
+          resolve({ ok: false, error: err && err.message ? err.message : String(err) });
+        }
+      });
+    }
+
+    async function testExtensionAndCookie(btn) {
+      const inp = document.getElementById('extIdInput');
+      const extId = (inp ? inp.value.trim() : '') || getSavedExtensionId();
+      const emailVal = (document.getElementById('accEmail')?.value || '').trim();
+      const el = document.getElementById('extTestResult');
+      if (btn) btn.disabled = true;
+      if (el) {
+        el.className = 'test-output show';
+        el.textContent = '正在检测 CRX 连通性与 Cookie 有效性...';
+      }
+      try {
+        const ping = await sendExtensionMessage(extId, { type: 'PING' });
+        if (!ping.ok) {
+          if (el) {
+            el.className = 'test-output show err';
+            el.textContent = `CRX 不可用：${ping.error}`;
+          }
+          return;
+        }
+
+        const verifiedExtId = (ping.extension_id || extId || '').trim();
+        if (verifiedExtId) {
+          try {
+            localStorage.setItem(EXT_ID_STORAGE_KEY, verifiedExtId);
+          } catch (_) {}
+          if (inp) inp.value = verifiedExtId;
+        }
+
+        const capRes = await sendExtensionMessage(verifiedExtId || extId, {
+          type: 'GET_LATEST_COOKIE',
+          workbench_url: window.location.origin
+        });
+        const cookieVal = (capRes?.cookie || '').trim();
+        const authuserVal = capRes?.authuser ?? ping.authuser ?? 0;
+
+        if (!capRes.ok || !cookieVal) {
+          if (el) {
+            el.className = 'test-output show err';
+            el.textContent = `CRX 可用（ID: ${verifiedExtId || extId}），但捕获 Cookie 失败：${capRes.error || '未捕获到 Cookie'}`;
+          }
+          return;
+        }
+
+        const testRes = await api('/api/accounts/test-web-cookie', {
+          method: 'POST',
+          body: JSON.stringify({
+            web_cookie: cookieVal,
+            web_authuser: authuserVal,
+            email: emailVal || null
+          })
+        });
+
+        if (testRes.ok && testRes.quota) {
+          await api('/api/extension/cookie', {
+            method: 'POST',
+            body: JSON.stringify({
+              web_cookie: cookieVal,
+              web_authuser: authuserVal,
+              captured_at: capRes.captured_at || Math.floor(Date.now() / 1000),
+              extension_id: verifiedExtId || extId,
+              email: emailVal || null,
+              recovery_enabled: true
+            })
+          });
+          await refreshExtensionStatusBadge();
+          await loadState();
+          const b = testRes.quota.buckets || {};
+          const h5 = (b['gemini-web:5h'] !== null && b['gemini-web:5h'] !== undefined) ? `${b['gemini-web:5h']}%` : '--';
+          const wk = (b['gemini-web:weekly'] !== null && b['gemini-web:weekly'] !== undefined) ? `${b['gemini-web:weekly']}%` : '--';
+          if (el) {
+            el.className = 'test-output show ok';
+            el.textContent = `CRX 已连通且 Cookie 有效（扩展 ID ${verifiedExtId || extId} 已固化并启用失效自动拉取自愈）！Gemini-web 5h: ${h5} / Weekly: ${wk}`;
+          }
+        } else {
+          await refreshExtensionStatusBadge();
+          if (el) {
+            el.className = 'test-output show err';
+            el.textContent = `CRX 可用（${verifiedExtId || extId}）且已捕获 Cookie，但 Cookie 校验未通过：${translateStoredText(testRes.error || '未知错误')}`;
+          }
+        }
+      } catch (err) {
+        if (el) {
+          el.className = 'test-output show err';
+          el.textContent = `检测失败：${err.message}`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function saveAccountCookie() {
+      const accountId = document.getElementById('cookieModalAccId').value;
+      const web_cookie = document.getElementById('cookieModalInput').value.trim();
+      const saveBtn = document.getElementById('cookieModalSaveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = t('common.saving');
+      try {
+        await api(`/api/accounts/${accountId}/web-cookie`, {
+          method: 'PATCH',
+          body: JSON.stringify({ web_cookie })
+        });
+        closeModal('webCookieModal');
+        await loadState();
+      } catch (err) {
+        alert(t('common.saveFailed', { msg: err.message }));
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = t('common.saveChanges');
+      }
     }
 
     async function delAccount(id) {
@@ -2517,6 +3379,8 @@
       const input = document.createElement('input');
       input.className = 'cmd-input';
       input.value = value;
+      input.oninput = () => updateCmdPreview();
+      input.onfocus = () => updateCmdPreview();
 
       const testBtn = document.createElement('button');
       testBtn.type = 'button';
@@ -2562,6 +3426,7 @@
       const list = (commands && commands.length) ? commands : [''];
       list.forEach(c => container.appendChild(createCommandRowElement(c)));
       updateCmdRowButtons();
+      updateCmdPreview();
     }
 
     function getCommandsFromRows() {
@@ -2570,38 +3435,130 @@
         .filter(Boolean);
     }
 
+    function resolveFormPlaceholderContext() {
+      const accountId = document.getElementById('taskAccount')?.value || '';
+      const modelKey = document.getElementById('taskModel')?.value || 'gemini:5h';
+      const acc = (cachedAccounts || []).find(a => a.id === accountId);
+      const email = (acc && acc.email) ? acc.email : 'test@example.com';
+      const resolvePct = (q) => {
+        if (!q) return null;
+        if (q.buckets && q.buckets[modelKey] !== undefined && q.buckets[modelKey] !== null) {
+          return Number(q.buckets[modelKey]);
+        }
+        const m = (q.models || []).find(item => item.name === modelKey);
+        return (m && m.percentage !== undefined && m.percentage !== null) ? Number(m.percentage) : null;
+      };
+      const curPct = acc ? resolvePct(acc.quota) : 100;
+      const prevPct = acc ? resolvePct(acc.prev_quota) : null;
+      return {
+        account: email,
+        model: modelKey,
+        quota: curPct !== null && curPct !== undefined ? `${curPct}%` : '--%',
+        prev_quota: prevPct !== null && prevPct !== undefined ? `${prevPct}%` : '--%',
+      };
+    }
+
+    function renderCmdTemplateLocal(rawCmd) {
+      const ctx = resolveFormPlaceholderContext();
+      return String(rawCmd || '')
+        .replace(/\{account\}/g, ctx.account)
+        .replace(/\{model\}/g, ctx.model)
+        .replace(/\{quota\}/g, ctx.quota)
+        .replace(/\{prev_quota\}/g, ctx.prev_quota);
+    }
+
+    function updateCmdPreview() {
+      const box = document.getElementById('cmdPreview');
+      if (!box) return;
+      const cmds = getCommandsFromRows();
+      if (!cmds.length) {
+        box.style.display = 'none';
+        box.textContent = '';
+        return;
+      }
+      const lines = cmds.map((c, i) => {
+        const rendered = renderCmdTemplateLocal(c);
+        return cmds.length > 1 ? `[转义预览 ${i + 1}] ${rendered}` : `[转义预览] ${rendered}`;
+      });
+      box.textContent = lines.join('\n');
+      box.style.display = 'block';
+    }
+
     async function testSingleCmd(rawCmd, btn) {
       const command = (rawCmd || '').trim();
       if (!command) return alert(t('task.emptyCmdAlert'));
       const account_id = document.getElementById('taskAccount').value || null;
       const model_key = document.getElementById('taskModel').value || null;
+      const timeoutEl = document.getElementById('cmdTestTimeoutMs');
+      const timeout_ms = Math.max(500, Math.min(600000, Number(timeoutEl ? timeoutEl.value : 10000) || 10000));
+      if (timeoutEl) timeoutEl.value = String(timeout_ms);
+      const localRendered = renderCmdTemplateLocal(command);
       const el = document.getElementById('testResult');
       btn.disabled = true;
       btn.textContent = t('common.testing');
       el.className = 'test-output show';
-      el.textContent = t('task.executing');
+      el.textContent = `[转义后命令] ${localRendered}\n[状态] ${t('task.executing')} (超时 ${timeout_ms}ms)`;
+
+      const controller = new AbortController();
+      const abortTimer = setTimeout(() => controller.abort(), timeout_ms + 5000);
       try {
         const r = await api('/api/tasks/test-command', {
           method: 'POST',
-          body: JSON.stringify({ command, commands: [command], account_id, model_key })
+          signal: controller.signal,
+          body: JSON.stringify({ command, commands: [command], account_id, model_key, timeout_ms })
         });
         el.className = 'test-output show ' + (r.success ? 'ok' : 'err');
         const step = (r.steps && r.steps[0]) || r;
-        el.textContent = `[${t('task.exitCode')} ${step.returncode}] (${step.duration_ms}ms) ${step.command || r.rendered_command || command}\n=> ${step.stdout || step.stderr || t('task.noOutput')}`;
+        const rendered = step.command || r.rendered_command || localRendered;
+        const outParts = [];
+        if (step.stdout) outParts.push(`[stdout]\n${step.stdout}`);
+        if (step.stderr) outParts.push(`[stderr]\n${step.stderr}`);
+        const echoText = outParts.length ? outParts.join('\n') : `=> ${t('task.noOutput')}`;
+        const timeoutTag = step.timed_out ? ' [已超时]' : '';
+        el.textContent = `[转义后命令] ${rendered}\n[${t('task.exitCode')} ${step.returncode}] (${step.duration_ms}ms)${timeoutTag}\n${echoText}`;
       } catch (err) {
         el.className = 'test-output show err';
-        el.textContent = t('task.testFailed', { msg: err.message });
+        const msg = err.name === 'AbortError' ? `前端等待超时 (${timeout_ms + 5000}ms)` : err.message;
+        el.textContent = `[转义后命令] ${localRendered}\n${t('task.testFailed', { msg })}`;
       } finally {
+        clearTimeout(abortTimer);
         btn.disabled = false;
         btn.textContent = t('common.test');
       }
     }
 
-    function syncThresholdVisibility() {
+    function syncTaskModelOptions(cond, preferredVal) {
+      const sel = document.getElementById('taskModel');
+      if (!sel) return;
+      const cur = preferredVal !== undefined ? preferredVal : sel.value;
+      const opts = cond === 'account_invalid'
+        ? [
+            { value: 'any', label: t('task.modelAnyInvalidOpt') },
+            { value: 'antigravity', label: t('task.modelAgInvalidOpt') },
+            { value: 'gemini-web', label: t('task.modelWebInvalidOpt') },
+          ]
+        : [
+            { value: 'gemini:5h', label: 'Gemini · 5h' },
+            { value: 'gemini:weekly', label: 'Gemini · Weekly' },
+            { value: 'claude:5h', label: 'Claude · 5h' },
+            { value: 'claude:weekly', label: 'Claude · Weekly' },
+            { value: 'gemini-web:5h', label: 'Gemini-web · 5h' },
+            { value: 'gemini-web:weekly', label: 'Gemini-web · Weekly' },
+          ];
+      sel.innerHTML = opts.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('');
+      if (opts.some(o => o.value === cur)) {
+        sel.value = cur;
+      } else {
+        sel.value = opts[0].value;
+      }
+    }
+
+    function syncThresholdVisibility(preferredModel) {
       const cond = document.getElementById('taskCondition').value;
       const wrap = document.getElementById('taskThresholdWrap');
       const label = document.getElementById('taskThresholdLabel');
-      if (cond === 'reset_to_100') {
+      syncTaskModelOptions(cond, preferredModel);
+      if (cond === 'reset_to_100' || cond === 'account_invalid') {
         wrap.style.display = 'none';
       } else {
         wrap.style.display = 'flex';
@@ -2616,7 +3573,6 @@
       document.getElementById('taskFormPanel').classList.add('editing');
       document.getElementById('taskName').value = tk.name || '';
       document.getElementById('taskAccount').value = tk.account_id || '';
-      document.getElementById('taskModel').value = tk.model_key || 'gemini:5h';
       document.getElementById('taskCondition').value = tk.condition || 'increased';
       document.getElementById('taskThreshold').value = tk.threshold ?? 3;
       document.getElementById('taskPriority').value = tk.priority ?? 0;
@@ -2626,7 +3582,7 @@
       setCommandRows(cmds);
       document.getElementById('taskSubmitBtn').textContent = t('common.saveChanges');
       document.getElementById('taskCancelBtn').style.display = 'inline-flex';
-      syncThresholdVisibility();
+      syncThresholdVisibility(tk.model_key || (tk.condition === 'account_invalid' ? 'any' : 'gemini:5h'));
       document.getElementById('taskName').focus();
     }
 
@@ -2653,6 +3609,7 @@
       else if (condition === 'reset_to_100') condPart = 'to100';
       else if (condition === 'gte') condPart = `gte${threshold}`;
       else if (condition === 'lte') condPart = `lte${threshold}`;
+      else if (condition === 'account_invalid') condPart = 'invalid';
       return `${emailPrefix}_${modelPart}_${condPart}`;
     }
 
@@ -2712,7 +3669,9 @@
     setCommandRows(['']);
     syncThresholdVisibility();
     loadState();
-    setInterval(loadState, 15000);
+    setInterval(() => {
+      if (!document.hidden) loadState();
+    }, 15000);
 
     // ==================== Antigravity Switcher & Tabs ====================
     let agStatus = null;
@@ -2805,9 +3764,9 @@
         btn.textContent = t('acc.switchingBtn');
       }
       try {
-        const r = await api(`/api/accounts/${accountId}/switch`, {
+        const r = await api('/api/accounts/switch', {
           method: 'POST',
-          body: JSON.stringify({ restart, exe_path: exePath })
+          body: JSON.stringify({ account_id: accountId, email, restart, exe_path: exePath })
         });
         await loadAntigravityStatus();
         if (r.launch_error) {
@@ -2855,7 +3814,7 @@
       }
     }
 
-    async function loadProjectsAndSessions() {
+    async function loadProjectsAndSessions(opts = {}) {
       const filterMode = document.getElementById('convFilterArchive').value;
       const kw = document.getElementById('convSearch').value.trim();
       const params = new URLSearchParams();
@@ -2886,6 +3845,14 @@
       updateConvPanelTitle();
       renderProjectList(stats);
       renderConversationsTable();
+
+      if (opts && opts.autoSelectFirst) {
+        if (cachedConversations.length > 0) {
+          await selectConversation(cachedConversations[0].conversation_id);
+        } else {
+          closeMetricsPanel();
+        }
+      }
     }
 
     function renderProjectList(stats) {
@@ -2909,7 +3876,7 @@
       allItem.onclick = () => {
         selectedProjectId = '__all__';
         updateConvPanelTitle();
-        loadProjectsAndSessions();
+        loadProjectsAndSessions({ autoSelectFirst: true });
       };
       const allHitStr = stats.avg_cache_hit_rate !== null && stats.avg_cache_hit_rate !== undefined ? stats.avg_cache_hit_rate + '%' : '--';
       allItem.innerHTML = `
@@ -2951,7 +3918,7 @@
         el.onclick = () => {
           selectedProjectId = p.project_id;
           updateConvPanelTitle();
-          loadProjectsAndSessions();
+          loadProjectsAndSessions({ autoSelectFirst: true });
         };
 
         if (isPinned) {
@@ -3025,11 +3992,11 @@
             </div>
           </div>
           <div class="project-path" title="${escapeHtml(wsDisplay)}">${escapeHtml(wsDisplay)}</div>
-          <div class="project-meta">
-            <span>${isHidden ? `<span class="badge warn" style="margin-right:4px">${escapeHtml(t('proj.hiddenBadge'))}</span>` : ''}${escapeHtml(t('proj.activeArchivedMeta', { active: p.active_count, archived: p.archived_count }))}</span>
-            <div class="row" style="gap:4px">
-              ${(!isOutside && p.has_config_file) ? `<button class="secondary btn-sm" style="height:22px;padding:0 7px;font-size:11px" onclick="event.stopPropagation(); toggleHideProject('${p.project_id}', ${!isHidden})">${escapeHtml(isHidden ? t('proj.restoreBtn') : t('proj.hideBtn'))}</button>` : ''}
-              ${!isOutside ? `<button class="secondary btn-sm" style="height:22px;padding:0 7px;font-size:11px" onclick="event.stopPropagation(); openPathModal('${p.project_id}')">${escapeHtml(t('proj.changePathBtn'))}</button>` : ''}
+          <div class="project-meta" style="flex-wrap:nowrap">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isHidden ? `<span class="badge warn" style="margin-right:4px">${escapeHtml(t('proj.hiddenBadge'))}</span>` : ''}${escapeHtml(t('proj.activeArchivedMeta', { active: p.active_count, archived: p.archived_count }))}</span>
+            <div class="row" style="gap:4px;flex-wrap:nowrap;flex-shrink:0">
+              ${(!isOutside && p.has_config_file) ? `<button class="secondary btn-sm" style="height:22px;padding:0 6px;font-size:11px" onclick="event.stopPropagation(); toggleHideProject('${p.project_id}', ${!isHidden})">${escapeHtml(isHidden ? t('proj.restoreBtn') : t('proj.hideBtn'))}</button>` : ''}
+              ${!isOutside ? `<button class="secondary btn-sm" style="height:22px;padding:0 6px;font-size:11px" onclick="event.stopPropagation(); openPathModal('${p.project_id}')">${escapeHtml(t('proj.changePathBtn'))}</button>` : ''}
             </div>
           </div>
           <div class="project-meta" style="margin-top:3px;font-family:var(--mono);font-size:11px;color:var(--text-secondary)">
@@ -3086,20 +4053,22 @@
         const tok = Number(c.total_tokens || 0);
         const cpCount = c.checkpoint_count || 0;
 
+        const titleText = displayConvTitle(c);
+        const projText = displayConvProjectName(c);
         tr.innerHTML = `
-          <td>
-            <div style="font-weight:500">${escapeHtml(displayConvTitle(c))}</div>
+          <td class="conv-title-cell">
+            <div class="conv-title-text" title="${escapeHtml(titleText)}">${escapeHtml(titleText)}</div>
             <div style="font-family:var(--mono);font-size:11px;color:var(--text-muted)">${escapeHtml(c.conversation_id.slice(0, 12))}</div>
           </td>
-          <td><span class="badge" title="${escapeHtml(c.workspace_path)}">${escapeHtml(displayConvProjectName(c))}</span></td>
-          <td>${statusBadge}</td>
-          <td style="font-family:var(--mono)">${c.step_count}</td>
-          <td>${cpCount > 0 ? `<span class="badge err" title="${escapeHtml(t('conv.compactedTitle', { n: cpCount }))}">${escapeHtml(t('conv.compactedCount', { n: cpCount }))}</span>` : '<span style="color:var(--text-muted);font-family:var(--mono)">0</span>'}</td>
-          <td style="font-family:var(--mono);font-size:12px" title="${tok.toLocaleString()} tokens">${tok > 0 ? fmtTokenCount(tok) : '<span style="color:var(--text-muted)">0</span>'}</td>
-          <td style="font-family:var(--mono);font-size:12px">${c.avg_cache_hit_rate !== null && c.avg_cache_hit_rate !== undefined ? `${c.avg_cache_hit_rate}%` : '<span style="color:var(--text-muted)">--</span>'}</td>
-          <td style="font-size:11.5px;color:var(--text-secondary)">${escapeHtml(fmtTimeShort(c.last_modified_time))}</td>
-          <td>
-            <div class="row" style="gap:5px;flex-wrap:nowrap">
+          <td class="nowrap"><span class="badge conv-proj-badge" title="${escapeHtml(projText + (c.workspace_path ? ' · ' + c.workspace_path : ''))}">${escapeHtml(projText)}</span></td>
+          <td class="nowrap">${statusBadge}</td>
+          <td class="nowrap" style="font-family:var(--mono)">${c.step_count}</td>
+          <td class="nowrap">${cpCount > 0 ? `<span class="badge err" title="${escapeHtml(t('conv.compactedTitle', { n: cpCount }))}">${escapeHtml(t('conv.compactedCount', { n: cpCount }))}</span>` : '<span style="color:var(--text-muted);font-family:var(--mono)">0</span>'}</td>
+          <td class="nowrap" style="font-family:var(--mono);font-size:12px" title="${tok.toLocaleString()} tokens">${tok > 0 ? fmtTokenCount(tok) : '<span style="color:var(--text-muted)">0</span>'}</td>
+          <td class="nowrap" style="font-family:var(--mono);font-size:12px">${c.avg_cache_hit_rate !== null && c.avg_cache_hit_rate !== undefined ? `${c.avg_cache_hit_rate}%` : '<span style="color:var(--text-muted)">--</span>'}</td>
+          <td class="nowrap" style="font-size:11px;color:var(--text-secondary)">${escapeHtml(fmtTimeShort(c.last_modified_time))}</td>
+          <td class="nowrap">
+            <div class="conv-actions">
               <button class="secondary btn-sm" onclick="event.stopPropagation(); toggleArchiveConv('${c.conversation_id}', ${!c.archived})">${escapeHtml(c.archived ? t('conv.restoreBtn') : t('conv.archiveBtn'))}</button>
               <button class="secondary btn-sm" onclick="event.stopPropagation(); openMoveConvModal('${c.conversation_id}')">${escapeHtml(t('conv.moveBtn'))}</button>
               <button class="secondary btn-sm" ${c.status === 'running' ? `disabled title="${escapeHtml(t('conv.cloneRunningTip'))}"` : `title="${escapeHtml(t('conv.cloneIdleTip'))}"`} onclick="event.stopPropagation(); openCloneConvModal('${c.conversation_id}')">${escapeHtml(t('conv.cloneBtn'))}</button>
@@ -4311,14 +5280,26 @@
 
     // Initial lightweight loads + 5s live polling when a conversation metrics panel is open
     loadAntigravityStatus().catch(() => {});
+    loadOverlayStatus().catch(() => {});
     loadProjectsAndSessions().catch(() => {});
     loadSkills().catch(() => {});
     loadMcpServers().catch(() => {});
     setInterval(() => {
+      if (document.hidden) return;
+      loadOverlayStatus().catch(() => {});
       if (activeTab === 'projects' && selectedConvId) {
         refreshSelectedMetrics();
       }
     }, 5000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        loadState().catch(() => {});
+        loadOverlayStatus().catch(() => {});
+        if (activeTab === 'projects' && selectedConvId) {
+          refreshSelectedMetrics();
+        }
+      }
+    });
   </script>
 </body>
 </html>

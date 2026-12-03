@@ -182,6 +182,74 @@ def _encode_protobuf(fields: List[Tuple[int, int, Any]]) -> bytes:
     return bytes(res)
 
 
+def _rewrite_workspace_submsg(raw_sub: bytes, colon_uri: str) -> bytes:
+    """Update field 1 (workspace uri) and field 2 (git root uri, if present) in a workspace protobuf sub-message."""
+    colon_b = colon_uri.encode("utf-8")
+    try:
+        sub_fields = _decode_protobuf(raw_sub)
+    except Exception:
+        return _encode_protobuf([(1, 2, colon_b), (2, 2, colon_b)])
+    out: List[Tuple[int, int, Any]] = []
+    seen_1 = False
+    for f_num, w_type, val in sub_fields:
+        if f_num == 1 and w_type == 2:
+            out.append((1, 2, colon_b))
+            seen_1 = True
+        elif f_num == 2 and w_type == 2:
+            out.append((2, 2, colon_b))
+        else:
+            out.append((f_num, w_type, val))
+    if not seen_1:
+        out.insert(0, (1, 2, colon_b))
+    return _encode_protobuf(out)
+
+
+def _rewrite_summary_blob_workspace(
+    raw_summary: bytes,
+    colon_uri: str,
+    encoded_uri: str,
+) -> bytes:
+    """
+    Rewrite embedded workspace URIs inside conversation_summaries.raw_summary protobuf:
+    - field 9: workspace sub-message (sub-fields 1 & 2 = colon_uri)
+    - field 17: embedded trajectory metadata sub-message (sub-field 1 = workspace sub-msg, sub-field 7 = encoded_uri)
+    """
+    if not raw_summary or not colon_uri:
+        return raw_summary
+    try:
+        fields = _decode_protobuf(raw_summary)
+    except Exception:
+        return raw_summary
+
+    encoded_b = encoded_uri.encode("utf-8") if encoded_uri else b""
+    out: List[Tuple[int, int, Any]] = []
+    changed = False
+    for f_num, w_type, val in fields:
+        if f_num == 9 and w_type == 2 and isinstance(val, (bytes, bytearray)):
+            new_val = _rewrite_workspace_submsg(bytes(val), colon_uri)
+            out.append((f_num, w_type, new_val))
+            changed = True
+        elif f_num == 17 and w_type == 2 and isinstance(val, (bytes, bytearray)):
+            try:
+                inner = _decode_protobuf(bytes(val))
+                new_inner: List[Tuple[int, int, Any]] = []
+                for inf_num, inw_type, inval in inner:
+                    if inf_num == 1 and inw_type == 2 and isinstance(inval, (bytes, bytearray)):
+                        new_inner.append((1, 2, _rewrite_workspace_submsg(bytes(inval), colon_uri)))
+                        changed = True
+                    elif inf_num == 7 and inw_type == 2 and encoded_b:
+                        new_inner.append((7, 2, encoded_b))
+                        changed = True
+                    else:
+                        new_inner.append((inf_num, inw_type, inval))
+                out.append((f_num, w_type, _encode_protobuf(new_inner)))
+            except Exception:
+                out.append((f_num, w_type, val))
+        else:
+            out.append((f_num, w_type, val))
+    return _encode_protobuf(out) if changed else raw_summary
+
+
 def _update_conv_db_workspace(
     conv_db_path: Path,
     target_project_id: str,
@@ -199,8 +267,13 @@ def _update_conv_db_workspace(
             fields = _decode_protobuf(row[0])
             new_fields: List[Tuple[int, int, Any]] = []
             seen_project = False
+            old_ws_sub: Optional[bytes] = None
             for f_num, w_type, val in fields:
-                if f_num in (1, 7):
+                if f_num == 1 and w_type == 2 and isinstance(val, (bytes, bytearray)):
+                    if old_ws_sub is None:
+                        old_ws_sub = bytes(val)
+                    continue
+                if f_num == 7:
                     continue
                 if f_num == 18:
                     new_fields.append((18, 2, target_project_id.encode("utf-8")))
@@ -208,7 +281,10 @@ def _update_conv_db_workspace(
                 else:
                     new_fields.append((f_num, w_type, val))
             if encoded_uri:
-                sub_msg = _encode_protobuf([(1, 2, colon_uri.encode("utf-8")), (3, 2, b"")])
+                if old_ws_sub is not None:
+                    sub_msg = _rewrite_workspace_submsg(old_ws_sub, colon_uri)
+                else:
+                    sub_msg = _encode_protobuf([(1, 2, colon_uri.encode("utf-8")), (2, 2, colon_uri.encode("utf-8"))])
                 new_fields.insert(0, (1, 2, sub_msg))
                 new_fields.append((7, 2, encoded_uri.encode("utf-8")))
             if not seen_project:
@@ -258,7 +334,13 @@ def _scan_project_configs(
             resources = (data.get("projectResources") or {}).get("resources") or []
             if isinstance(resources, list):
                 for res in resources:
-                    if isinstance(res, dict) and res.get("folderUri"):
+                    if not isinstance(res, dict):
+                        continue
+                    git_folder = res.get("gitFolder")
+                    if isinstance(git_folder, dict) and git_folder.get("folderUri"):
+                        folder_uri = str(git_folder["folderUri"]).strip()
+                        break
+                    if res.get("folderUri"):
                         folder_uri = str(res["folderUri"]).strip()
                         break
             is_hidden = legacy_hidden or bool(data.get("archived", False))
@@ -398,7 +480,13 @@ def _sync_project_config_uri(
         pr = data.setdefault("projectResources", {})
         resources = pr.get("resources")
         if isinstance(resources, list) and resources and isinstance(resources[0], dict):
-            resources[0]["folderUri"] = encoded_uri
+            first_res = resources[0]
+            if isinstance(first_res.get("gitFolder"), dict):
+                first_res["gitFolder"]["folderUri"] = encoded_uri
+                # Keep gitFolder clean; remove any duplicate top-level folderUri injected earlier
+                first_res.pop("folderUri", None)
+            else:
+                first_res["folderUri"] = encoded_uri
         else:
             pr["resources"] = [{"folderUri": encoded_uri}]
         tmp = cfg_path.with_suffix(".json.tmp")
@@ -866,6 +954,24 @@ def update_project_path(
         "UPDATE conversation_summaries SET workspace_uris = ? WHERE project_id = ?",
         (uris_json, pid),
     )
+    # Also rewrite embedded workspace URIs inside raw_summary protobuf so Antigravity
+    # does not revert workspace_uris back to the old path on reload/restart.
+    table_cols = {
+        c[1] for c in cur.execute("PRAGMA table_info(conversation_summaries)").fetchall()
+    }
+    if "raw_summary" in table_cols:
+        raw_rows = cur.execute(
+            "SELECT conversation_id, raw_summary FROM conversation_summaries WHERE project_id = ?",
+            (pid,),
+        ).fetchall()
+        for r_cid, r_blob in raw_rows:
+            if isinstance(r_blob, (bytes, bytearray)) and r_blob:
+                new_blob = _rewrite_summary_blob_workspace(bytes(r_blob), colon_uri, encoded_uri)
+                if new_blob != bytes(r_blob):
+                    cur.execute(
+                        "UPDATE conversation_summaries SET raw_summary = ? WHERE conversation_id = ?",
+                        (new_blob, r_cid),
+                    )
     cur.execute(
         "UPDATE conversations_fts SET workspace = ? WHERE project = ?",
         (target_path, pid),
@@ -1163,13 +1269,21 @@ def _parse_iso_ts(raw: Optional[str]) -> Optional[float]:
         return None
 
 
+_METRICS_CACHE: Dict[str, Tuple[int, int, Dict[str, Any]]] = {}
+_METRICS_CACHE_MAX_SIZE = 32
+
+
 def get_conversation_metrics(
     cid: str,
     brain_dir: Path = BRAIN_DIR,
     limit: int = 200,
 ) -> Dict[str, Any]:
     transcript_path = brain_dir / cid / ".system_generated" / "logs" / "transcript.jsonl"
-    if not transcript_path.is_file():
+    try:
+        st = transcript_path.stat()
+        if not transcript_path.is_file():
+            raise FileNotFoundError
+    except OSError:
         return {
             "conversation_id": cid,
             "has_transcript": False,
@@ -1186,6 +1300,16 @@ def get_conversation_metrics(
                 "models": [],
             },
             "series": [],
+        }
+
+    cache_key = str(transcript_path)
+    cached = _METRICS_CACHE.get(cache_key)
+    if cached and cached[0] == st.st_mtime_ns and cached[1] == st.st_size:
+        base_res = cached[2]
+        full_series = base_res["series"]
+        return {
+            **base_res,
+            "series": full_series[-limit:] if limit > 0 else full_series,
         }
 
     series: List[Dict[str, Any]] = []
@@ -1290,7 +1414,7 @@ def get_conversation_metrics(
             }
         )
 
-    return {
+    base_res = {
         "conversation_id": cid,
         "has_transcript": True,
         "summary": {
@@ -1307,6 +1431,13 @@ def get_conversation_metrics(
             "models": models_out,
         },
         "checkpoints": checkpoints,
+        "series": series,
+    }
+    if len(_METRICS_CACHE) >= _METRICS_CACHE_MAX_SIZE:
+        _METRICS_CACHE.pop(next(iter(_METRICS_CACHE)))
+    _METRICS_CACHE[cache_key] = (st.st_mtime_ns, st.st_size, base_res)
+    return {
+        **base_res,
         "series": series[-limit:] if limit > 0 else series,
     }
 
@@ -1607,4 +1738,282 @@ def update_conversation_context_step(
         "step": int(step_idx),
         "char_count": len(new_text),
         "backup": backup_path,
+    }
+
+
+_USER_REQ_TAG_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
+
+
+def _clean_user_request_text(raw: str) -> str:
+    text = str(raw or "").strip()
+    if not text:
+        return ""
+    m = _USER_REQ_TAG_RE.search(text)
+    if m:
+        return m.group(1).strip()
+    if "<CONTEXT_SUMMARY>" in text and "<USER_REQUEST>" not in text:
+        return "[上下文压缩摘要续接]"
+    return text
+
+
+def _unquote_arg(val: Any) -> str:
+    s = str(val or "").strip()
+    if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+        try:
+            parsed = json.loads(s)
+            if isinstance(parsed, str):
+                return parsed
+        except Exception:
+            return s[1:-1]
+    return s
+
+
+def _summarize_tool_call(tc: Dict[str, Any]) -> Dict[str, str]:
+    name = str(tc.get("name") or "tool")
+    args = tc.get("args") if isinstance(tc.get("args"), dict) else {}
+    summary = ""
+    if "toolSummary" in args:
+        summary = _unquote_arg(args.get("toolSummary"))
+    elif "Path" in args:
+        p = _unquote_arg(args.get("Path")).replace("\\", "/")
+        summary = p.rsplit("/", 1)[-1] if "/" in p else p
+    elif "CommandLine" in args:
+        summary = _unquote_arg(args.get("CommandLine"))[:80]
+    elif "query" in args:
+        summary = _unquote_arg(args.get("query"))[:80]
+    elif "focus" in args:
+        summary = _unquote_arg(args.get("focus"))[:80]
+    elif args:
+        first_k = next(iter(args.keys()))
+        summary = f"{first_k}={_unquote_arg(args.get(first_k))[:60]}"
+    return {"name": name, "summary": summary}
+
+
+def _get_conversation_meta(
+    cid: str,
+    summaries_db: Path = SUMMARIES_DB,
+    annotations_dir: Path = ANNOTATIONS_DIR,
+) -> Dict[str, Any]:
+    meta: Dict[str, Any] = {
+        "conversation_id": cid,
+        "title": "(未命名会话)",
+        "status": "idle",
+        "archived": False,
+        "step_count": 0,
+        "last_modified_time": "",
+        "project_id": OUTSIDE_PROJECT_ID,
+    }
+    if summaries_db.is_file():
+        try:
+            conn = _connect_db(summaries_db)
+            row = conn.execute(
+                """
+                SELECT title, step_count, last_modified_time, project_id, status, not_fully_idle
+                FROM conversation_summaries
+                WHERE conversation_id = ?
+                """,
+                (cid,),
+            ).fetchone()
+            conn.close()
+            if row:
+                title, step_count, mtime, pid, status, not_idle = row
+                is_running = (status == "CASCADE_RUN_STATUS_RUNNING") or bool(not_idle)
+                meta["title"] = (title or "").strip() or "(未命名会话)"
+                meta["step_count"] = int(step_count or 0)
+                meta["last_modified_time"] = mtime or ""
+                meta["project_id"] = (pid or "").strip() or OUTSIDE_PROJECT_ID
+                meta["status"] = "running" if is_running else "idle"
+        except Exception:
+            pass
+    meta["archived"] = _is_archived_from_pbtxt(cid, 0, annotations_dir)
+    return meta
+
+
+def get_conversation_chat_feed(
+    cid: str,
+    since_line: int = -1,
+    before_line: int = -1,
+    limit: int = 50,
+    brain_dir: Path = BRAIN_DIR,
+    summaries_db: Path = SUMMARIES_DB,
+    annotations_dir: Path = ANNOTATIONS_DIR,
+    conv_dir: Path = CONV_DIR,
+) -> Dict[str, Any]:
+    """Return structured chat bubbles from transcript.jsonl with incremental since_line and backward before_line pagination."""
+    meta = _get_conversation_meta(cid, summaries_db=summaries_db, annotations_dir=annotations_dir)
+    tr_path = brain_dir / cid / ".system_generated" / "logs" / "transcript.jsonl"
+
+    if not tr_path.is_file():
+        # Fallback to conversations/<cid>.db if transcript.jsonl does not exist yet
+        items: List[Dict[str, Any]] = []
+        if since_line < 0:
+            try:
+                ctx = get_conversation_context_steps(cid, conv_dir=conv_dir)
+                for s in ctx.get("items") or []:
+                    kind = s.get("kind")
+                    step_i = int(s.get("step", 0))
+                    if before_line >= 0 and step_i >= before_line:
+                        continue
+                    if kind == "USER_INPUT":
+                        items.append(
+                            {
+                                "line_index": step_i,
+                                "step_index": step_i,
+                                "role": "user",
+                                "content": _clean_user_request_text(s.get("text") or ""),
+                                "created_at": "",
+                            }
+                        )
+                    elif kind == "PLANNER_RESPONSE":
+                        items.append(
+                            {
+                                "line_index": step_i,
+                                "step_index": step_i,
+                                "role": "assistant",
+                                "content": str(s.get("text") or ""),
+                                "thinking": "",
+                                "tool_calls": [],
+                                "model": "",
+                                "created_at": "",
+                            }
+                        )
+                    elif kind == "CHECKPOINT":
+                        items.append(
+                            {
+                                "line_index": step_i,
+                                "step_index": step_i,
+                                "role": "checkpoint",
+                                "content": str(s.get("text") or "")[:400],
+                                "created_at": "",
+                            }
+                        )
+            except Exception:
+                pass
+        has_more = False
+        if limit > 0 and len(items) > limit:
+            has_more = True
+            items = items[-limit:]
+        oldest_line = items[0]["line_index"] if items else -1
+        next_since = items[-1]["line_index"] if items else -1
+        return {
+            **meta,
+            "has_transcript": False,
+            "total_lines": len(items),
+            "oldest_line": oldest_line,
+            "next_since": next_since,
+            "has_more": has_more,
+            "items": items,
+        }
+
+    raw_lines = tr_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    total_lines = len(raw_lines)
+
+    def _parse_line(line_idx: int) -> Optional[Dict[str, Any]]:
+        line = raw_lines[line_idx].strip()
+        if not line:
+            return None
+        try:
+            obj = json.loads(line)
+        except Exception:
+            return None
+        typ = str(obj.get("type") or "")
+        step_idx = int(obj.get("step_index", line_idx))
+        created_at = str(obj.get("created_at") or "")
+
+        if typ == "USER_INPUT":
+            content = _clean_user_request_text(obj.get("content") or "")
+            if not content:
+                return None
+            return {
+                "line_index": line_idx,
+                "step_index": step_idx,
+                "role": "user",
+                "content": content,
+                "created_at": created_at,
+            }
+        if typ == "PLANNER_RESPONSE":
+            content = str(obj.get("content") or "").strip()
+            thinking = str(obj.get("thinking") or "").strip()
+            raw_tcs = obj.get("tool_calls") if isinstance(obj.get("tool_calls"), list) else []
+            tool_calls = [_summarize_tool_call(tc) for tc in raw_tcs if isinstance(tc, dict)]
+            if not content and not thinking and not tool_calls:
+                return None
+            return {
+                "line_index": line_idx,
+                "step_index": step_idx,
+                "role": "assistant",
+                "content": content,
+                "thinking": thinking,
+                "tool_calls": tool_calls,
+                "model": str(obj.get("model") or ""),
+                "input_tokens": int(obj.get("input_tokens") or 0),
+                "cache_read_tokens": int(obj.get("cache_read_tokens") or 0),
+                "output_tokens": int(obj.get("output_tokens") or 0),
+                "created_at": created_at,
+            }
+        if typ == "CHECKPOINT":
+            content = str(obj.get("content") or "").strip()
+            return {
+                "line_index": line_idx,
+                "step_index": step_idx,
+                "role": "checkpoint",
+                "content": content[:500],
+                "created_at": created_at,
+            }
+        return None
+
+    parsed: List[Dict[str, Any]] = []
+    has_more = False
+
+    if since_line >= 0:
+        # Forward incremental delta
+        start_idx = max(0, int(since_line) + 1)
+        for line_idx in range(start_idx, total_lines):
+            item = _parse_line(line_idx)
+            if item is not None:
+                parsed.append(item)
+    else:
+        # Backward scan from end (or from before_line - 1) so loading last N items is O(N) instead of O(total)
+        end_idx = min(total_lines, int(before_line)) - 1 if before_line >= 0 else total_lines - 1
+        eff_limit = int(limit) if limit > 0 else 0
+        for line_idx in range(end_idx, -1, -1):
+            item = _parse_line(line_idx)
+            if item is None:
+                continue
+            if eff_limit > 0 and len(parsed) >= eff_limit:
+                has_more = True
+                break
+            parsed.append(item)
+        parsed.reverse()
+
+    oldest_line = parsed[0]["line_index"] if parsed else (before_line if before_line >= 0 else -1)
+    # Find the most recent model used in this conversation so mobile continues with it by default
+    last_model = ""
+    for item in reversed(parsed):
+        if item.get("model"):
+            last_model = str(item["model"])
+            break
+    if not last_model and total_lines > 0:
+        for idx in range(total_lines - 1, max(-1, total_lines - 120), -1):
+            ln = raw_lines[idx]
+            if '"PLANNER_RESPONSE"' not in ln:
+                continue
+            try:
+                obj = json.loads(ln)
+                m = str(obj.get("model") or "").strip()
+                if m:
+                    last_model = m
+                    break
+            except Exception:
+                continue
+
+    return {
+        **meta,
+        "has_transcript": True,
+        "total_lines": total_lines,
+        "oldest_line": oldest_line,
+        "next_since": total_lines - 1,
+        "has_more": has_more,
+        "last_model": last_model,
+        "items": parsed,
     }
