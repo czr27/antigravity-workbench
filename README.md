@@ -93,3 +93,11 @@ antigravity-workbench/
 
 ### v1.0.0 (2026-11-27)
 - 初始公开发布：实现 Antigravity 多账号热切换、本机账号导入、5h/Weekly 配额监控与历史趋势图、防抖条件自动唤醒任务、项目与会话管理（置顶/改名/隐藏/迁移/克隆/上下文编辑/Token 与 TPS 统计），以及 Skills 与 MCP 服务器可视化配置与连通性测试。
+
+## 支持与赞赏
+
+如果这个项目对你有帮助，欢迎点亮右上角的 **⭐ Star** 支持一下！你的鼓励是持续维护与更新的最大动力。也欢迎通过微信扫码赞赏，请作者喝杯咖啡 ☕：
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/czr27/.github/main/assets/wechat-sponsor.jpg" width="200" alt="微信赞赏码" />
+</p>
