@@ -99,5 +99,5 @@ antigravity-workbench/
 If you find this project helpful, please consider giving it a **⭐ Star** in the top-right corner! Your support keeps this project alive and growing. You can also buy the author a coffee via WeChat Sponsor ☕:
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/czr27/.github/main/assets/wechat-sponsor.jpg" width="200" alt="WeChat Sponsor QR Code" />
+  <img src="https://raw.githubusercontent.com/czr27/.github/main/assets/wechat-sponsor.jpg" width="260" alt="WeChat Sponsor QR Code" />
 </p>
