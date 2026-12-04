@@ -887,6 +887,17 @@ class TestScheduler(unittest.TestCase):
         hist_real = scheduler.get_quota_history(store, account_id="a1", range_key="10h", now_ts=base_ts + 410)
         self.assertEqual([p["gemini:5h"] for p in hist_real["series"]["a1"]], [38, 100, 96])
 
+    def test_quota_history_multi_point_plateau_glitch_filtered(self):
+        base_ts = 1796241762
+        raw_points = [
+            {"ts": base_ts, "gemini:weekly": 51},
+            {"ts": base_ts + 207, "gemini:weekly": 100},
+            {"ts": base_ts + 414, "gemini:weekly": 100},
+            {"ts": base_ts + 658, "gemini:weekly": 51},
+        ]
+        cleaned = scheduler.filter_quota_history_glitches(raw_points, now_ts=base_ts + 700)
+        self.assertEqual([p["gemini:weekly"] for p in cleaned], [51, 51])
+
 
 if __name__ == "__main__":
     unittest.main()

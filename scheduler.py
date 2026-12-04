@@ -856,6 +856,7 @@ QUOTA_HISTORY_BUCKETS = (
 )
 QUOTA_HISTORY_RETENTION_DAYS = 31
 QUOTA_HISTORY_GLITCH_WINDOW_SEC = 1800
+QUOTA_HISTORY_GLITCH_MAX_RUN = 3
 QUOTA_HISTORY_RANGES = {
     "10h": 10 * 3600,
     "3d": 3 * 86400,
@@ -920,15 +921,30 @@ def filter_quota_history_glitches(
                 seq.append((idx, int(pt.get("ts", 0)), int(val)))
 
         if len(seq) >= 3:
-            for j in range(1, len(seq) - 1):
+            j = 1
+            while j < len(seq) - 1:
                 _, t_prev, v_prev = seq[j - 1]
-                cur_idx, t_cur, v_cur = seq[j]
-                _, t_next, v_next = seq[j + 1]
-                if _is_single_point_glitch(
-                    t_prev, v_prev, t_cur, v_cur, t_next, v_next,
-                    max_window_sec=max_window_sec,
-                ):
-                    cleaned[cur_idx][k] = None
+                matched_run = 0
+                max_run = min(QUOTA_HISTORY_GLITCH_MAX_RUN, len(seq) - 1 - j)
+                for run_len in range(1, max_run + 1):
+                    _, t_next, v_next = seq[j + run_len]
+                    if (t_next - t_prev) > max_window_sec:
+                        break
+                    if all(
+                        _is_single_point_glitch(
+                            t_prev, v_prev, seq[j + off][1], seq[j + off][2],
+                            t_next, v_next, max_window_sec=max_window_sec,
+                        )
+                        for off in range(run_len)
+                    ):
+                        matched_run = run_len
+                        break
+                if matched_run > 0:
+                    for off in range(matched_run):
+                        cleaned[seq[j + off][0]][k] = None
+                    j += matched_run
+                else:
+                    j += 1
 
         if hold_trailing_unconfirmed and len(seq) >= 2:
             prev_idx, t_prev, v_prev = seq[-2]
